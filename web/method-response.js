@@ -40,6 +40,10 @@
     const payload = JSON.stringify({ method: redact(String(request?.method ?? '')), request: redact(request?.request ?? {}) });
     return [
       '& {',
+      "  $env:TG_API_ID = 'YOUR_API_ID'",
+      "  $env:TG_API_HASH = 'YOUR_API_HASH'",
+      "  $env:TG_SESSION_STRING = 'YOUR_STRING_SESSION'",
+      '',
       '  $OutputEncoding = [System.Text.UTF8Encoding]::new($false)',
       '  $mtRequest = ConvertFrom-Json -InputObject ' + psString(payload),
       '  $mtRequest | Add-Member -NotePropertyMembers @{',
@@ -111,8 +115,8 @@
     heading.append(' ', copy);
     const note = document.createElement('p');
     note.textContent = english
-      ? 'Set TG_API_ID, TG_API_HASH and TG_SESSION_STRING in PowerShell before running.'
-      : 'Перед запуском задайте TG_API_ID, TG_API_HASH и TG_SESSION_STRING в PowerShell.';
+      ? 'Replace the three placeholders at the start of the command before running it.'
+      : 'Перед запуском замените три заглушки в начале команды своими данными.';
     heading.parentElement.append(note);
 
     appendValue(panel, english ? 'Request URL' : 'Адрес запроса', address);
