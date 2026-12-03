@@ -24,26 +24,34 @@
     return value;
   }
 
-  /** Экранирует строку как один аргумент для POSIX-совместимой оболочки. */
-  function shellWord(value) {
-    return "'" + value.replaceAll("'", "'\"'\"'") + "'";
+  /** Экранирует строковый литерал PowerShell. */
+  function psString(value) {
+    return "'" + value.replace(/['‘’]/g, quote => quote + quote) + "'";
   }
 
   /**
-   * Формирует команду для локального маршрута с секретами из окружения оболочки.
+   * Формирует команду для PowerShell с ключами из окружения.
    * @param url - Адрес без учётных данных и строки запроса.
    * @param method - HTTP-метод.
-   * @param request - Объект запроса для MTProto без ключей подключения.
-   * @returns Команда для Bash и jq.
+   * @param request - Объект запроса MTProto без ключей подключения.
+   * @returns Готовый фрагмент PowerShell.
    */
   function curlCommand(url, method, request) {
     const payload = JSON.stringify({ method: redact(String(request?.method ?? '')), request: redact(request?.request ?? {}) });
-    const jq = '. + {api_id: env.TG_API_ID, api_hash: env.TG_API_HASH, session: env.TG_SESSION_STRING, confirmed: true}';
     return [
-      `printf '%s' ${shellWord(payload)}`,
-      `  | jq -c ${shellWord(jq)}`,
-      `  | curl --request ${method} --header 'Content-Type: application/json' --data-binary @- ${shellWord(url)}`,
-    ].join(' \\\n');
+      '& {',
+      '  $OutputEncoding = [System.Text.UTF8Encoding]::new($false)',
+      '  $mtRequest = ConvertFrom-Json -InputObject ' + psString(payload),
+      '  $mtRequest | Add-Member -NotePropertyMembers @{',
+      '    api_id = $env:TG_API_ID',
+      '    api_hash = $env:TG_API_HASH',
+      '    session = $env:TG_SESSION_STRING',
+      '    confirmed = $true',
+      '  }',
+      '  $mtRequest | ConvertTo-Json -Depth 100 -Compress |',
+      "    curl.exe --request " + method + " --header 'Content-Type: application/json; charset=utf-8' --data-binary '@-' " + psString(url),
+      '}',
+    ].join('\n');
   }
 
   /** Создаёт подписанный блок с кодом или данными. */
@@ -86,7 +94,7 @@
     panel.append(header);
 
     const command = curlCommand(address, verb, request);
-    const heading = appendValue(panel, 'Curl', command);
+    const heading = appendValue(panel, 'curl · PowerShell', command);
     const copy = document.createElement('button');
     copy.type = 'button';
     copy.className = 'live-response-copy';
@@ -103,8 +111,8 @@
     heading.append(' ', copy);
     const note = document.createElement('p');
     note.textContent = english
-      ? 'Bash + jq. Set TG_API_ID, TG_API_HASH and TG_SESSION_STRING in your shell.'
-      : 'Для Bash и jq. Задайте TG_API_ID, TG_API_HASH и TG_SESSION_STRING в окружении.';
+      ? 'Set TG_API_ID, TG_API_HASH and TG_SESSION_STRING in PowerShell before running.'
+      : 'Перед запуском задайте TG_API_ID, TG_API_HASH и TG_SESSION_STRING в PowerShell.';
     heading.parentElement.append(note);
 
     appendValue(panel, english ? 'Request URL' : 'Адрес запроса', address);
