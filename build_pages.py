@@ -62,9 +62,18 @@ def main():
         if path.name == "app.js":
             source = source.replace("supportedSubmitMethods: ['post']", "supportedSubmitMethods: []")
             source = source.replace("Click Try it out, then Execute. By default, the server returns a demo profile without connecting to Telegram.",
-                                    "Connect a session to call Telegram directly from this tab.")
+                                    "Review the parameters before confirming a request.")
             source = source.replace("    document.documentElement.lang = language;", """    document.documentElement.lang = language;
-    document.querySelector('.intro-actions p').textContent = 'Подключите сессию для прямого вызова Telegram из вкладки.';""")
+    document.querySelector('.intro-actions p').textContent = 'Перед отправкой проверьте параметры запроса.';""")
+            source = source.replace(
+                "OpenAPI reference for the Telegram client API. Browse methods by category to see arguments, response types, RPC errors and links to the official documentation.",
+                "Open any method card to see its parameters and responses. To try a method, connect a session with Authorize and click Try it out. Requests go directly from this tab to Telegram.",
+            )
+        if path.name == "index.html":
+            source = source.replace(
+                "Справочник клиентского API Telegram в формате OpenAPI. В карточках методов есть аргументы, типы ответов, RPC-ошибки и ссылки на официальную документацию.",
+                "Раскройте любую карточку, чтобы посмотреть параметры и ответы. Чтобы проверить метод, подключите сессию через Authorize и нажмите «Попробовать». Запрос уйдёт напрямую из вкладки в Telegram.",
+            )
         (target / path.name).write_text(source, encoding="utf-8")
     (target / ".nojekyll").touch()
 

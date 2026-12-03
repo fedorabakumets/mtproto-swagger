@@ -26,10 +26,15 @@
   const authorize = document.createElement('button');
   authorize.type = 'button';
   authorize.className = 'local-authorize';
-  const actions = document.createElement('div');
-  actions.className = 'local-authorize-actions';
-  actions.append(authorize);
-  document.getElementById('swagger-status').before(actions);
+  // В браузерной версии кнопка подключения находится рядом с быстрым открытием метода.
+  if (direct) {
+    document.querySelector('.intro-actions').prepend(authorize);
+  } else {
+    const actions = document.createElement('div');
+    actions.className = 'local-authorize-actions';
+    actions.append(authorize);
+    document.getElementById('swagger-status').before(actions);
+  }
   authDialog.querySelector('h2').textContent = en ? 'Server variables' : 'Переменные сервера';
   authDialog.querySelector('p').textContent = direct
     ? (en ? 'Credentials stay in this tab. The browser connects directly to Telegram.' : 'Ключи остаются в памяти вкладки. Браузер подключается напрямую к Telegram.')
