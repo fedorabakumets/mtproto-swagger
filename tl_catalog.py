@@ -1,10 +1,15 @@
 """@fileoverview Преобразование схемы Telegram TL в каталог Swagger."""
 
+import hashlib
+import json
 import re
 from collections import defaultdict
 from typing import Any
 from method_docs import load_method_docs
 
+
+# Слой официального снимка, сверенного со схемой Telegram.
+_SCHEMA_LAYERS = {"f7bff95cacb991e70a2cc945c3aa4438123dfe26c30f9c4d8de83c9b9be1df11": 225}
 
 _METHOD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*\Z")
 _FLAG = re.compile(r"flags\d*\.\d+\?(.+)\Z")
@@ -201,8 +206,11 @@ def build_spec(tl: dict[str, Any]) -> dict[str, Any]:
             paths["/api/users/get-full-user"] = {"post": _interactive_get_full_user(operation)}
         else:
             paths[f"/catalog/{name}"] = {"post": operation}
+    digest = hashlib.sha256(json.dumps(tl, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    layer = _SCHEMA_LAYERS.get(digest)
     return {
         "openapi": "3.0.3",
+        **({"x-telegram-layer": layer} if layer is not None else {}),
         "info": {
             "title": "Telegram MTProto · тестовый каталог",
             "version": "0.1.0",

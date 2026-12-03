@@ -46,8 +46,8 @@
     document.querySelector('.skip-link').textContent = 'Skip to methods';
     document.querySelector('nav').setAttribute('aria-label', 'Documentation sources');
     document.getElementById('official-link').textContent = 'Telegram documentation ↗';
-    document.getElementById('page-title').textContent = 'Telegram API methods';
-    document.querySelector('.intro > p').textContent = 'OpenAPI reference for the Telegram client API. Browse methods by category to see arguments, response types, RPC errors and links to the official documentation.';
+    document.getElementById('page-title').textContent = 'Telegram Client API';
+    document.querySelector('.intro > p:not(.catalog-meta)').textContent = 'OpenAPI reference for the Telegram client API. Browse methods by category to see arguments, response types, RPC errors and links to the official documentation.';
     shortcut.firstChild.textContent = 'Open ';
     document.querySelector('.intro-actions p').textContent = 'Click Try it out, then Execute. By default, the server returns a demo profile without connecting to Telegram.';
     status.textContent = 'Loading methods…';
@@ -135,6 +135,23 @@
   }
 
   /**
+   * Показывает версии и число методов из загруженной спецификации.
+   * @param spec - Локализованная спецификация OpenAPI.
+   */
+  function showCatalogMetadata(spec) {
+    const meta = document.getElementById('catalog-meta');
+    const count = Object.keys(spec.paths).length;
+    const methods = english ? (count === 1 ? 'method' : 'methods')
+      : { one: 'метод', few: 'метода', many: 'методов', other: 'методов' }[new Intl.PluralRules('ru').select(count)];
+    const items = ['OpenAPI ' + spec.openapi, count + ' ' + methods];
+    if (Number.isInteger(spec['x-telegram-layer'])) {
+      items.push((english ? 'TL Layer ' : 'Слой TL ') + spec['x-telegram-layer']);
+    }
+    meta.textContent = items.join(' · ');
+    meta.hidden = false;
+  }
+
+  /**
    * Загружает схему с локального сервера и подключает поиск и раскрытие методов.
    * @returns Обещание окончания настройки интерфейса.
    */
@@ -144,6 +161,7 @@
       const response = await fetch(specUrl);
       if (!response.ok) throw new Error('Сервер не вернул OpenAPI JSON.');
       const spec = await response.json();
+      showCatalogMetadata(spec);
       const demo = spec.paths?.[demoPath]?.post;
       if (!demo) throw new Error('В спецификации отсутствует операция чтения профиля.');
 
