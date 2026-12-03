@@ -1,4 +1,5 @@
 """@fileoverview Сборка статической версии Swagger для GitHub Pages."""
+from hashlib import sha256
 import json
 import re
 from pathlib import Path
@@ -54,6 +55,10 @@ def main():
             source = source.replace('src="/session-check.js" defer', 'src="./browser-telegram.js" defer')
             source = "\n".join(line for line in source.splitlines() if 'id="session-open"' not in line)
             source = source.replace('src="/', 'src="./').replace('href="/', 'href="./')
+            # Версия ресурса меняется вместе с файлом, даже если браузер сохранил предыдущую сборку.
+            for asset in ("app.js", "forward-local.js", "styles.css"):
+                revision = sha256((root / "web" / asset).read_bytes()).hexdigest()[:12]
+                source = source.replace(f'"./{asset}"', f'"./{asset}?v={revision}"')
         if path.name in {"app.js", "forward-local.js"}:
             source = source.replace("'/openapi.json?lang=' + language", "'./openapi-' + language + '.json'")
             source = source.replace("'/locale.json?lang=' + encodeURIComponent(language)", "'./locale-' + language + '.json'")
