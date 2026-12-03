@@ -23,6 +23,7 @@ ASSETS = {
     "/": ("web/index.html", "text/html; charset=utf-8"),
     "/styles.css": ("web/styles.css", "text/css; charset=utf-8"),
     "/forward-local.js": ("web/forward-local.js", "text/javascript; charset=utf-8"),
+    "/method-response.js": ("web/method-response.js", "text/javascript; charset=utf-8"),
     "/session-check.js": ("web/session-check.js", "text/javascript; charset=utf-8"),
     "/app.js": ("web/app.js", "text/javascript; charset=utf-8"),
     "/vendor/swagger-ui.css": ("vendor/swagger-ui.css", "text/css; charset=utf-8"),

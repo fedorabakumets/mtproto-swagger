@@ -181,3 +181,63 @@ h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spa
   width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px;
 }
 .local-method-fields .local-empty-string { display: flex; align-items: center; font-size: 13px; }
+
+/* Результат вызова в раскрытой карточке использует те же отступы, что и параметры. */
+.swagger-ui .live-response {
+  min-width: 0;
+  margin: 16px 20px 20px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.swagger-ui .live-response-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.swagger-ui .live-response-heading > :is(h3, h4, h5) { margin: 0; }
+.swagger-ui .live-response-meta { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.swagger-ui .live-response-status { color: var(--blue); font-size: 14px; font-weight: 700; }
+.swagger-ui .live-response-status[data-error="true"] { color: #962e2e; }
+.swagger-ui .live-response-section { min-width: 0; margin-top: 12px; }
+.swagger-ui .live-response-section :is(h4, h5) { margin: 0 0 6px; }
+
+.swagger-ui pre.live-response-body {
+  max-width: 100%;
+  max-height: 28rem;
+  margin: 6px 0 0;
+  padding: 12px;
+  overflow: auto;
+  border-radius: 6px;
+  background: #182b44;
+  color: #f5f8fc;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.swagger-ui .live-response-copy {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--blue);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.swagger-ui .live-response-copy:hover { background: var(--canvas); }
+
+@media (max-width: 640px) {
+  .swagger-ui .live-response { margin-inline: 8px; padding: 12px; }
+}

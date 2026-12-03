@@ -1,0 +1,118 @@
+/** @fileoverview Представление ответа локального вызова MTProto и команды cURL без ключей сессии. */
+(() => {
+  const hidden = '[скрыто]';
+  const secretKey = /^(?:api[_-]?(?:id|key|hash)|access[_-]?token|authorization|proxy[_-]?authorization|(?:set[_-]?)?cookie|password|session(?:[_-]?string)?|string[_-]?session|token|auth[_-]?key|x[_-]?api[_-]?key)$/i;
+  const inlineCredential = /(?:1(?:[A-Za-z0-9_-]{367}|[A-Za-z0-9_-]{351})=|\b\d{7,15}:[A-Za-z0-9_-]{30,}\b)/gi;
+
+  /** Возвращает текст для отчёта, скрывая узнаваемые форматы ключей. */
+  function redactText(value) {
+    return value.replace(inlineCredential, hidden);
+  }
+
+  /**
+   * Исключает чувствительные значения из JSON перед отображением или копированием.
+   * @param value - Разобранное содержимое запроса либо ответа.
+   * @returns Копия для интерфейса с замаскированными ключами.
+   */
+  function redact(value) {
+    if (typeof value === 'string') return redactText(value);
+    if (Array.isArray(value)) return value.map(redact);
+    if (value && typeof value === 'object') {
+      return Object.fromEntries(Object.entries(value).map(([key, item]) =>
+        [redactText(key), secretKey.test(key) ? hidden : redact(item)]));
+    }
+    return value;
+  }
+
+  /** Экранирует строку как один аргумент для POSIX-совместимой оболочки. */
+  function shellWord(value) {
+    return "'" + value.replaceAll("'", "'\"'\"'") + "'";
+  }
+
+  /**
+   * Формирует команду для локального маршрута с секретами из окружения оболочки.
+   * @param url - Адрес без учётных данных и строки запроса.
+   * @param method - HTTP-метод.
+   * @param request - Объект запроса для MTProto без ключей подключения.
+   * @returns Команда для Bash и jq.
+   */
+  function curlCommand(url, method, request) {
+    const payload = JSON.stringify({ method: redact(String(request?.method ?? '')), request: redact(request?.request ?? {}) });
+    const jq = '. + {api_id: env.TG_API_ID, api_hash: env.TG_API_HASH, session: env.TG_SESSION_STRING, confirmed: true}';
+    return [
+      `printf '%s' ${shellWord(payload)}`,
+      `  | jq -c ${shellWord(jq)}`,
+      `  | curl --request ${method} --header 'Content-Type: application/json' --data-binary @- ${shellWord(url)}`,
+    ].join(' \\\n');
+  }
+
+  /** Создаёт подписанный блок с кодом или данными. */
+  function appendValue(host, title, value) {
+    const section = document.createElement('section');
+    section.className = 'live-response-section';
+    const heading = document.createElement('h3');
+    heading.className = 'live-response-heading';
+    heading.textContent = title;
+    const block = document.createElement('pre');
+    block.className = 'live-response-body';
+    block.textContent = value;
+    section.append(heading, block);
+    host.append(section);
+    return heading;
+  }
+
+  /**
+   * Показывает адрес, код HTTP, данные и заголовки завершившегося вызова.
+   * @param container - Элемент под результат конкретного вызова.
+   * @param options - Адрес, запрос, полученный ответ, разобранные данные и язык интерфейса.
+   */
+  function renderMethodResponse(container, { url, method, request, response, data, english }) {
+    const safeUrl = new URL(url, window.location.origin);
+    safeUrl.username = safeUrl.password = safeUrl.search = safeUrl.hash = '';
+    const address = redactText(safeUrl.href);
+    const verb = /^[A-Z]+$/.test(method) ? method : 'POST';
+    const panel = document.createElement('div');
+    panel.className = 'live-response';
+
+    const header = document.createElement('div');
+    header.className = 'live-response-meta';
+    const label = document.createElement('span');
+    label.textContent = english ? 'Server response' : 'Ответ сервера';
+    const status = document.createElement('strong');
+    status.className = 'live-response-status';
+    status.dataset.error = String(!response.ok);
+    status.textContent = `HTTP ${response.status}`;
+    header.append(label, status);
+    panel.append(header);
+
+    const command = curlCommand(address, verb, request);
+    const heading = appendValue(panel, 'Curl', command);
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'live-response-copy';
+    copy.textContent = english ? 'Copy' : 'Копировать';
+    copy.setAttribute('aria-label', english ? 'Copy cURL command' : 'Скопировать команду cURL');
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(command);
+        copy.textContent = english ? 'Copied' : 'Скопировано';
+      } catch {
+        copy.textContent = english ? 'Select and copy' : 'Выделите команду';
+      }
+    });
+    heading.append(' ', copy);
+    const note = document.createElement('p');
+    note.textContent = english
+      ? 'Bash + jq. Set TG_API_ID, TG_API_HASH and TG_SESSION_STRING in your shell.'
+      : 'Для Bash и jq. Задайте TG_API_ID, TG_API_HASH и TG_SESSION_STRING в окружении.';
+    heading.parentElement.append(note);
+
+    appendValue(panel, english ? 'Request URL' : 'Адрес запроса', address);
+    appendValue(panel, english ? 'Response body' : 'Тело ответа', JSON.stringify(redact(data), null, 2) ?? '');
+    const headers = Array.from(response.headers, ([key, value]) => `${key}: ${secretKey.test(key) ? hidden : redactText(value)}`);
+    appendValue(panel, english ? 'Response headers' : 'Заголовки ответа', headers.join('\n') || '—');
+    container.replaceChildren(panel);
+  }
+
+  window.renderMethodResponse = renderMethodResponse;
+})();

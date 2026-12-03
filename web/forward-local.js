@@ -192,8 +192,59 @@
     return Object.fromEntries(values);
   }
   let method;
+  let operationCard;
   let pending;
   let sending = false;
+
+  /**
+   * Удаляет ключи подключения и их значения из данных для отображения.
+   * @param value - Часть запроса или ответа.
+   * @param secrets - Текущие ключи подключения.
+   * @returns Данные, которые можно показать и скопировать.
+   */
+  function redact(value, secrets) {
+    if (typeof value === 'string') {
+      return secrets.reduce((text, secret) => text.replaceAll(secret, '[скрыто]'), value);
+    }
+    if (Array.isArray(value)) return value.map(item => redact(item, secrets));
+    if (value && typeof value === 'object') {
+      return Object.fromEntries(Object.entries(value).map(([key, item]) => [
+        redact(key, secrets),
+        /^(api_?hash|session(?:_?string)?|password|authorization|access_?token)$/i.test(key) ? '[скрыто]' : redact(item, secrets),
+      ]));
+    }
+    return value;
+  }
+
+  /**
+   * Помещает фактический ответ перед таблицей статусов операции.
+   * @param card - Раскрытая карточка текущего метода.
+   * @param details - Данные вызова без ключей подключения.
+   * @returns Появился ли результат в карточке.
+   */
+  function showResponse(card, details) {
+    const section = card?.querySelector('.responses-wrapper');
+    const table = section?.querySelector('.responses-table');
+    if (!section?.isConnected || typeof window.renderMethodResponse !== 'function') return false;
+    let panel = section.querySelector('.local-method-response-panel');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.className = 'local-method-response-panel';
+      panel.tabIndex = -1;
+      panel.setAttribute('role', 'region');
+      panel.setAttribute('aria-label', en ? 'Server response' : 'Ответ сервера');
+      if (table) table.before(panel);
+      else (section.querySelector('.responses-inner') ?? section).append(panel);
+    }
+    panel.replaceChildren();
+    window.renderMethodResponse(panel, details);
+    dialog.close();
+    requestAnimationFrame(() => {
+      panel.focus({ preventScroll: true });
+      panel.scrollIntoView({ block: 'nearest' });
+    });
+    return true;
+  }
 
   /** Возвращает форму к вводу без сохранения секретов. */
   function clear() {
@@ -237,20 +288,43 @@
       authDialog.showModal();
       return;
     }
-    const body = JSON.stringify({ ...credentials, method, request: pending, confirmed: true });
+    const request = { method, request: pending };
+    const card = operationCard;
+    const secrets = [credentials.api_hash, credentials.session].filter(Boolean);
+    const body = JSON.stringify({ ...credentials, ...request, confirmed: true });
     clear();
     sending = true;
     submit.disabled = back.disabled = true;
     result.textContent = en ? 'Running…' : 'Выполняем…';
     try {
       const response = await fetch('/api/method/call', {
-        method: 'POST', credentials: 'omit',
+        method: 'POST', credentials: 'omit', redirect: 'error', cache: 'no-store',
         headers: { 'Content-Type': 'application/json' }, body,
       });
-      const data = await response.json();
-      result.textContent = response.ok
-        ? JSON.stringify(data.result, null, 2)
-        : data.error;
+      const responseBody = await response.text();
+      let data;
+      try {
+        data = JSON.parse(responseBody);
+      } catch {
+        data = { error: responseBody };
+      }
+      const publicHeaders = new Headers();
+      for (const key of ['content-type', 'content-length', 'date']) {
+        const value = response.headers.get(key);
+        if (value) publicHeaders.set(key, redact(value, secrets));
+      }
+      const publicData = redact(data, secrets);
+      const displayed = showResponse(card, {
+        url: new URL('/api/method/call', window.location.origin).href,
+        method: 'POST',
+        request: redact(request, secrets),
+        response: { ok: response.ok, status: response.status, headers: publicHeaders },
+        data: publicData,
+        english: en,
+      });
+      if (!displayed) result.textContent = response.ok
+        ? JSON.stringify(publicData.result, null, 2)
+        : publicData.error;
     } catch {
       result.textContent = en ? 'Could not read the result. Check whether the action took effect before retrying.' : 'Ответ недоступен. Перед повтором проверь, выполнилось ли действие.';
     } finally {
@@ -294,6 +368,7 @@
           return;
         }
         method = name;
+        operationCard = operation;
         dialogTitle.textContent = name;
         fieldList.replaceChildren();
         clear();

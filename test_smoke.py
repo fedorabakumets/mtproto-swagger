@@ -10,6 +10,7 @@ from threading import Thread
 import unittest
 from unittest.mock import patch
 
+from method_adapter import _serialize_response
 from profile_adapter import ProfileAdapterError, get_full_user
 from server import create_server
 from tl_catalog import build_spec
@@ -90,6 +91,40 @@ class AdapterTests(unittest.TestCase):
             with self.assertRaises(ProfileAdapterError) as caught:
                 get_full_user("https://example.invalid/")
         self.assertEqual(caught.exception.status, 400)
+
+
+class TlLongTests(unittest.TestCase):
+    """Проверяет целые числа TL без сетевых вызовов и зависимости от Telethon."""
+
+    def test_long_uses_decimal_string_across_signed_64_bit_range(self) -> None:
+        """Проверяет единый формат для малых чисел и границ знакового long."""
+        for value in (0, 17, -17, -(2**63), 2**63 - 1):
+            with self.subTest(value=value):
+                self.assertEqual(_serialize_response(value, "long"), str(value))
+
+    def test_vector_long_preserves_order_and_exact_values(self) -> None:
+        """Проверяет точные десятичные значения во вложенных массивах TL."""
+        value = [[17, 2**63 - 1], [-(2**63)]]
+        self.assertEqual(
+            _serialize_response(value, "Vector<Vector<long>>"),
+            [["17", "9223372036854775807"], ["-9223372036854775808"]],
+        )
+
+    def test_constructor_fields_use_types_instead_of_number_size(self) -> None:
+        """Проверяет сериализацию полей известного конструктора внутри вектора."""
+        value = [{"_": "inputPeerUser", "user_id": 17, "access_hash": -(2**63)}]
+        self.assertEqual(
+            _serialize_response(value, "Vector<InputPeer>"),
+            [{"_": "inputPeerUser", "user_id": "17", "access_hash": "-9223372036854775808"}],
+        )
+
+    def test_untyped_numbers_preserve_only_js_safe_integers(self) -> None:
+        """Проверяет безопасные границы JSON и сохранение булевых значений."""
+        limit = 2**53 - 1
+        value = {"small": 17, "min": -limit, "max": limit, "flag": True, "extra": [-limit - 1, limit + 1]}
+        result = _serialize_response(value, None)
+        self.assertEqual(result, {**value, "extra": [str(-limit - 1), str(limit + 1)]})
+        self.assertIs(result["flag"], True)
 
 
 class LocalHttpTests(unittest.TestCase):
