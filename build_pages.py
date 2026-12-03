@@ -33,7 +33,7 @@ def main():
     root = Path(__file__).parent
     target = root / "pages-dist"
     target.mkdir(exist_ok=True)
-    schema, layer = read_tl(root / "teleproto-layer-236.tl")
+    schema, layer = read_tl(root / "teleproto-layer.tl")
     spec = build_spec(schema)
     spec["x-telegram-layer"] = layer
     languages = json.loads((root / "locales/languages.json").read_text(encoding="utf-8"))
