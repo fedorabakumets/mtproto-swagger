@@ -164,7 +164,7 @@ h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spa
   color: var(--blue);
   box-shadow: inset 0 0 0 1px var(--blue);
 }
-.intro-actions:has(.local-authorize) #open-preview:hover:not(:disabled) { background: var(--bg); }
+.intro-actions:has(.local-authorize) #open-preview:hover:not(:disabled) { background: var(--canvas); }
 
 /* Значок подключения в строке метода Swagger. */
 .swagger-ui .local-method-authorize {
