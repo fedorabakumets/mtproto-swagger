@@ -4,6 +4,97 @@
   const status = document.getElementById('swagger-status');
   const shortcut = document.getElementById('open-preview');
 
+  const language = new URL(location.href).searchParams.get('lang') === 'en' ? 'en' : 'ru';
+  const english = language === 'en';
+  const specUrl = '/openapi.json?lang=' + language;
+  let tagLabels = {};
+  const labels = {
+    Parameters: 'Параметры', Responses: 'Ответы', 'Request body': 'Тело запроса',
+    'No parameters': 'Без параметров', 'Example Value': 'Пример', Schema: 'Схема',
+    Name: 'Имя', Description: 'Описание', Code: 'Код', Links: 'Ссылки', 'No links': 'Нет ссылок',
+    'Media type': 'Формат данных', 'Try it out': 'Попробовать', Execute: 'Выполнить',
+    Cancel: 'Отмена', Clear: 'Очистить', required: 'обязательно', Models: 'Модели',
+    'Server response': 'Ответ сервера', 'Response body': 'Тело ответа',
+    'Response headers': 'Заголовки ответа', 'Request URL': 'URL запроса',
+    'Filter by tag': 'Поиск по категории или методу', 'Filter by tag or path': 'Поиск по категории или методу',
+    'Find more details': 'Подробнее', 'Controls Accept header.': 'Задаёт заголовок Accept.',
+    Download: 'Скачать', Undocumented: 'Вне спецификации', Duration: 'Время запроса',
+  };
+
+  /**
+   * Подписывает элементы шапки и связывает кнопки с языком страницы.
+   */
+  function setupLanguage() {
+    document.documentElement.lang = language;
+    document.getElementById('openapi-link').href = specUrl;
+    for (const button of document.querySelectorAll('[data-language]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.language === language));
+      button.addEventListener('click', () => {
+        if (button.dataset.language === language) return;
+        const page = new URL(location.href);
+        const [category, operation] = page.hash.slice(2).split('/');
+        if (page.hash.startsWith('#/')) {
+          const canonical = Object.keys(tagLabels).find(tag => encodeURIComponent(tagLabels[tag]) === category);
+          if (canonical) page.hash = '#/' + encodeURIComponent(canonical) + (operation ? '/' + operation : '');
+        }
+        page.searchParams.set('lang', button.dataset.language);
+        location.assign(page.href);
+      });
+    }
+    if (!english) return;
+    document.title = 'Telegram MTProto methods';
+    document.querySelector('.skip-link').textContent = 'Skip to methods';
+    document.querySelector('nav').setAttribute('aria-label', 'Documentation sources');
+    document.getElementById('official-link').textContent = 'Telegram documentation ↗';
+    document.getElementById('page-title').textContent = 'Telegram API methods';
+    document.querySelector('.intro > p').textContent = 'MTProto parameters, response types and errors in Swagger UI.';
+    shortcut.firstChild.textContent = 'Open ';
+    document.querySelector('.intro-actions p').textContent = 'Click Try it out, then Execute. By default, the server returns a demo profile without connecting to Telegram.';
+    status.textContent = 'Loading methods…';
+    document.getElementById('swagger-ui').setAttribute('aria-label', 'MTProto reference');
+  }
+
+  /**
+   * Переводит служебные подписи компонентов Swagger после их отрисовки.
+   */
+  function localizeSwagger() {
+    const root = document.getElementById('swagger-ui');
+    const selector = 'h3,h4,h5,th,button,label,.model-example li,.response-col_links,.parameter__name span,.opblock-external-docs-wrapper p,.opblock-external-docs-wrapper h4,.opblock-section-header span,.opblock-description-wrapper p';
+    const observer = new MutationObserver(() => {
+      for (const element of root.querySelectorAll(selector)) {
+        for (const node of element.childNodes) {
+          if (node.nodeType !== Node.TEXT_NODE) continue;
+          const original = node.textContent.trim();
+          if (Object.hasOwn(labels, original)) node.textContent = node.textContent.replace(original, labels[original]);
+        }
+      }
+      const filter = root.querySelector('.operation-filter-input');
+      if (filter && Object.hasOwn(labels, filter.placeholder)) filter.placeholder = labels[filter.placeholder];
+      for (const empty of root.querySelectorAll('.parameters-container p')) {
+        if (Object.hasOwn(labels, empty.textContent.trim())) empty.textContent = labels[empty.textContent.trim()];
+      }
+    });
+    observer.observe(root, { childList: true, subtree: true, characterData: true });
+  }
+
+  /**
+   * Восстанавливает категорию открытого метода после смены языка.
+   * @param spec - Локализованная спецификация.
+   */
+  function localizeDeepLink(spec) {
+    if (!location.hash.startsWith('#/')) return;
+    const [category, operation] = location.hash.slice(2).split('/');
+    try {
+      const current = decodeURIComponent(category);
+      const method = operation && decodeURIComponent(operation);
+      const tag = Object.values(spec.paths).find(route => route.post.operationId === method)?.post.tags[0]
+        ?? spec['x-tag-labels']?.[current];
+      if (tag && tag !== current) history.replaceState(null, '', '#/' + encodeURIComponent(tag) + (operation ? '/' + operation : ''));
+    } catch (error) {
+      if (!(error instanceof URIError)) throw error;
+    }
+  }
+
   /**
    * Включает Try it out только у явной операции чтения профиля.
    * @returns Плагин контейнера операций Swagger UI.
@@ -50,12 +141,15 @@
   async function load() {
     try {
       if (!window.SwaggerUIBundle) throw new Error('Файлы Swagger UI недоступны.');
-      const response = await fetch('/openapi.json');
+      const response = await fetch(specUrl);
       if (!response.ok) throw new Error('Сервер не вернул OpenAPI JSON.');
       const spec = await response.json();
       const demo = spec.paths?.[demoPath]?.post;
       if (!demo) throw new Error('В спецификации отсутствует операция чтения профиля.');
 
+      tagLabels = spec['x-tag-labels'] ?? {};
+      localizeDeepLink(spec);
+      if (!english) localizeSwagger();
       const ui = window.SwaggerUIBundle({
         spec,
         dom_id: '#swagger-ui',
@@ -83,9 +177,10 @@
       status.hidden = true;
     } catch (error) {
       status.dataset.error = 'true';
-      status.textContent = 'Не удалось открыть каталог. ' + (error instanceof Error ? error.message : 'Обновите страницу.');
+      status.textContent = english ? 'Could not load the catalog. Reload the page to retry.' : 'Не удалось открыть каталог. ' + (error instanceof Error ? error.message : 'Обновите страницу.');
     }
   }
 
+  setupLanguage();
   void load();
 })();

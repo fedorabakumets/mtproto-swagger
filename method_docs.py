@@ -1,21 +1,20 @@
-"""Загрузка локальных русских подсказок к методам MTProto."""
+"""@fileoverview Загрузка локальных русских подсказок к методам MTProto."""
 from pathlib import Path
-from typing import TypedDict
+from typing import Any
 import json
 
 
-class MethodDoc(TypedDict):
-    """Название метода, пояснение и подписи полей для справочника."""
-
-    summary: str
-    description: str
-    parameters: dict[str, str]
-
-
-def load_method_docs() -> dict[str, MethodDoc]:
-    """Возвращает подсказки из поставляемого JSON без сетевых обращений."""
-    path = Path(__file__).with_name("method-docs.json")
-    if not path.is_file():
-        return {}
-    with path.open(encoding="utf-8") as file:
-        return json.load(file)
+def load_method_docs() -> dict[str, dict[str, Any]]:
+    """Объединяет официальный справочник с русскими пояснениями."""
+    root = Path(__file__).parent
+    docs = {}
+    for filename in ("official-method-docs.json", "method-docs.json"):
+        path = root / filename
+        if not path.is_file():
+            continue
+        for name, entry in json.loads(path.read_text(encoding="utf-8")).items():
+            previous = docs.get(name, {})
+            docs[name] = {**previous, **entry, "parameters": {
+                **previous.get("parameters", {}), **entry.get("parameters", {}),
+            }}
+    return docs

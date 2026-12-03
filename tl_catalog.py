@@ -69,6 +69,15 @@ def _request_body(fields: dict[str, Any], required: list[str]) -> dict[str, Any]
     return {"required": bool(required), "content": {"application/json": {"schema": schema}}}
 
 
+def _argument_description(fields: dict[str, Any], required: list[str]) -> str:
+    """Показывает параметры TL рядом с JSON-схемой тела."""
+    entries = []
+    for name, schema in fields.items():
+        presence = "обязательный" if name in required else "необязательный"
+        entries.append(f"- `{name}` · `{schema['x-tl-type']}` · {presence}. {schema['description']}")
+    return "\n".join(entries)
+
+
 def _catalog_operation(method: dict[str, Any], tag: str, constructors: dict[str, list[str]],
                        docs: dict[str, Any]) -> dict[str, Any]:
     """Описывает одну операцию TL и скрывает вычисляемые маски флагов."""
@@ -86,7 +95,7 @@ def _catalog_operation(method: dict[str, Any], tag: str, constructors: dict[str,
         "x-catalog-only": True,
         "responses": {
             "200": {
-                "description": f"Результат MTProto, тип TL {response_type}.",
+                "description": f"Результат MTProto · `{response_type}`." + ("\n\n" + docs["result"] if docs.get("result") else ""),
                 "content": {"application/json": {"schema": _type_schema(response_type, constructors)}},
             },
         },
@@ -106,8 +115,15 @@ def _catalog_operation(method: dict[str, Any], tag: str, constructors: dict[str,
         field_docs = docs.get("parameters", {}).get(field_name)
         if field_docs:
             fields[field_name]["description"] = field_docs
+    for field in fields.values():
+        field.setdefault("description", f"Значение типа TL `{field['x-tl-type']}`.")
     if fields:
         operation["requestBody"] = _request_body(fields, required)
+        operation["requestBody"]["description"] = _argument_description(fields, required)
+    errors = docs.get("rpc_errors", [])
+    if errors:
+        entries = [f"- {code + ' · ' if code else ''}`{name}` — {description}" for code, name, description in errors]
+        operation["description"] += "\n\n### Ошибки MTProto (RPC)\n\n" + "\n".join(entries)
     return operation
 
 

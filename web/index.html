@@ -17,9 +17,13 @@
     <div class="shell masthead-inner">
       <span class="brand">Telegram <span>MTProto</span></span>
       <nav aria-label="Источники документации">
-        <a href="/openapi.json">OpenAPI JSON</a>
-        <a href="https://core.telegram.org/methods" target="_blank" rel="noopener noreferrer">Документация Telegram ↗</a>
+        <a id="openapi-link" href="/openapi.json">OpenAPI JSON</a>
+        <a id="official-link" href="https://core.telegram.org/methods" target="_blank" rel="noopener noreferrer">Документация Telegram ↗</a>
       </nav>
+      <div class="language-switch" role="group" aria-label="Язык / Language">
+        <button type="button" lang="ru" data-language="ru" aria-pressed="true">Русский</button>
+        <button type="button" lang="en" data-language="en" aria-pressed="false">English</button>
+      </div>
     </div>
   </header>
   <main class="shell">
@@ -28,7 +32,7 @@
       <p>Параметры, типы ответов и ошибки MTProto в Swagger UI.</p>
       <div class="intro-actions">
         <button id="open-preview" type="button" disabled>Открыть <code>users.getFullUser</code></button>
-        <p>Нажмите Try it out, затем Execute. По умолчанию сервер вернёт демонстрационный профиль без подключения к Telegram.</p>
+        <p>Нажмите «Попробовать», затем «Выполнить». По умолчанию сервер вернёт демонстрационный профиль без подключения к Telegram.</p>
       </div>
     </section>
     <p id="swagger-status" class="load-status" role="status">Загружаем каталог методов…</p>

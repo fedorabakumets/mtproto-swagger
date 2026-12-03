@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 
 from profile_adapter import ProfileAdapterError, get_full_user
 from tl_catalog import build_spec
+from catalog_locale import localized_spec
 from web_access import has_swagger_access
 
 
@@ -89,7 +90,8 @@ class SwaggerHandler(BaseHTTPRequestHandler):
             return
         path = urlsplit(self.path).path
         if path == "/openapi.json":
-            return self.respond(HTTPStatus.OK, self.server.spec)
+            language = "en" if urlsplit(self.path).query == "lang=en" else "ru"
+            return self.respond(HTTPStatus.OK, self.server.specs[language])
         asset = ASSETS.get(path)
         if not asset:
             return self.error(HTTPStatus.NOT_FOUND, "Страница не найдена.")
@@ -142,11 +144,11 @@ def create_server(port=8766, public_host=None):
     if public_host is not None and len(password) < 24:
         password = ""
     with (ROOT / "tl-schema.json").open(encoding="utf-8") as source:
-        spec = encode(build_spec(json.load(source)))
+        spec = build_spec(json.load(source))
     server = ThreadingHTTPServer(("0.0.0.0" if public_host is not None else "127.0.0.1", port), SwaggerHandler)
     server.public_host = public_host.lower() if public_host is not None else None
     server.swagger_password = password
-    server.spec = spec
+    server.specs = {language: encode(localized_spec(spec, ROOT, language)) for language in ("ru", "en")}
     return server
 
 

@@ -93,3 +93,22 @@ h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spa
   .swagger-ui .opblock .opblock-summary-path { min-width: 0; overflow-wrap: anywhere; }
   .swagger-ui .opblock .opblock-summary { flex-wrap: wrap; }
 }
+
+.language-switch {
+  display: inline-flex;
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.language-switch button {
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 5px;
+  color: var(--blue);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.language-switch button[aria-pressed="true"] { color: var(--surface); background: var(--blue); }
