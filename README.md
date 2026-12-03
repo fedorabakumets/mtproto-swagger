@@ -17,6 +17,8 @@ python server.py
 
 Для обновления локального снимка выполните `python fetch_schema.py` и перезапустите сервер.
 
+На Railway справочник и OpenAPI доступны без входа. Для выполнения тестового запроса на Railway нужны логин `swagger` и пароль из переменной сервиса `SWAGGER_ACCESS_PASSWORD`.
+
 ## Вызов через Telethon
 
 Живой режим использует заранее авторизованную **StringSession** вашего Telegram-аккаунта. Установите Telethon в отдельное окружение, задайте серверному процессу `MTPROTO_LIVE=1`, `TG_API_ID`, `TG_API_HASH` и `TG_SESSION_STRING`, затем запустите `python server.py`. Данные сессии вводятся только на сервере. В Swagger передаётся идентификатор пользователя, например `me` или `@username`.

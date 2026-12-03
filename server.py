@@ -68,7 +68,7 @@ class SwaggerHandler(BaseHTTPRequestHandler):
         return (self.headers.get("Host") or "").lower() in (f"127.0.0.1:{port}", f"localhost:{port}")
 
     def require_access(self):
-        """На Railway открывает интерфейс и вызовы только после входа."""
+        """На Railway требует вход только для выполнения запроса."""
         if self.server.public_host is None:
             return True
         password = self.server.swagger_password
@@ -86,8 +86,6 @@ class SwaggerHandler(BaseHTTPRequestHandler):
             return self.respond(HTTPStatus.OK, encode({"status": "ok"}))
         if not self.allowed_host():
             return self.error(HTTPStatus.FORBIDDEN, "Используйте локальный адрес сервера.")
-        if not self.require_access():
-            return
         path = urlsplit(self.path).path
         if path == "/openapi.json":
             language = "en" if urlsplit(self.path).query == "lang=en" else "ru"
