@@ -2,6 +2,8 @@
 
 [English](README.en.md) · [简体中文](README.zh-CN.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · **Русский** · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Naijá](README.pcm.md) · [مصري](README.arz.md)
 
+[Swagger на GitHub Pages](https://fedorabakumets.github.io/mtproto-swagger/)
+
 Интерактивный Swagger-справочник **клиентского API Telegram (MTProto)**. В каталоге 783 метода слоя TL 225, поиск по методам, описания параметров, схемы ответа и RPC-ошибки.
 
 [Открыть Swagger](https://mtproto-swagger-test-production.up.railway.app/) · [OpenAPI JSON](https://mtproto-swagger-test-production.up.railway.app/openapi.json) · [Сообщить об ошибке](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
@@ -28,3 +30,4 @@ python server.py
 - [Схема Telegram TL](https://core.telegram.org/schema)
 - [Методы клиентского API Telegram](https://core.telegram.org/methods)
 - [Telethon Raw API](https://docs.telethon.dev/en/stable/concepts/full-api.html)
+- [Teleproto TL 236](https://github.com/sanyok12345/teleproto/blob/f59adf0c34c4e2f02a95d29d78375b154aa9ef23/teleproto_generator/static/tl/api.tl)

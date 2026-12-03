@@ -5,3 +5,6 @@ __pycache__/
 .railway/
 *.session
 *.session-journal
+
+node_modules/
+pages-dist/

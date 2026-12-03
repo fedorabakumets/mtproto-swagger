@@ -1,0 +1,13 @@
+{
+  "dependencies": {
+    "big-integer": "1.6.52",
+    "teleproto": "1.236.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "private": true,
+  "scripts": {
+    "build:pages": "python -B build_pages.py && esbuild browser-telegram.js --bundle --platform=browser --minify --outfile=pages-dist/browser-telegram.js"
+  }
+}

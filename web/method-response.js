@@ -78,7 +78,16 @@
    * @param container - Элемент под результат конкретного вызова.
    * @param options - Адрес, запрос, полученный ответ, разобранные данные и язык интерфейса.
    */
-  function renderMethodResponse(container, { url, method, request, response, data, english }) {
+  function renderMethodResponse(container, { url, method, request, response, data, english, direct }) {
+    if (direct) {
+      const panel = document.createElement('div');
+      panel.className = 'live-response';
+      const label = response.ok ? (english ? 'Telegram response' : 'Ответ Telegram')
+        : (english ? 'Telegram call failed' : 'Ошибка вызова Telegram');
+      appendValue(panel, label, JSON.stringify(redact(data), null, 2));
+      container.replaceChildren(panel);
+      return;
+    }
     const safeUrl = new URL(url, window.location.origin);
     safeUrl.username = safeUrl.password = safeUrl.search = safeUrl.hash = '';
     const address = redactText(safeUrl.href);

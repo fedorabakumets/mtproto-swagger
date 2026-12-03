@@ -3,6 +3,7 @@
   const en = document.documentElement.lang !== 'ru';
   const base = document.getElementById('session-dialog');
   let credentials;
+  const direct = window.mtprotoBrowser;
 
   /**
    * Создаёт отдельный диалог на основе общей формы сессии.
@@ -30,7 +31,9 @@
   actions.append(authorize);
   document.getElementById('swagger-status').before(actions);
   authDialog.querySelector('h2').textContent = en ? 'Server variables' : 'Переменные сервера';
-  authDialog.querySelector('p').textContent = en
+  authDialog.querySelector('p').textContent = direct
+    ? (en ? 'Credentials stay in this tab. The browser connects directly to Telegram.' : 'Ключи остаются в памяти вкладки. Браузер подключается напрямую к Telegram.')
+    : en
     ? 'Credentials stay in this tab until reload or disconnect. They are sent to the server only when you confirm a call.'
     : 'Ключи остаются в памяти вкладки до обновления или отключения. Сервер получает их только при подтверждённом вызове.';
   authForm.querySelector('[type=submit]').textContent = 'Authorize';
@@ -112,6 +115,10 @@
     const spec = await schemas;
     const operation = Object.values(spec.paths).find(path => path.post?.operationId === name)?.post;
     if (!operation) throw new Error();
+    const id = operation['x-browser-schema-id'];
+    if (direct && id != null && (Number(id) >>> 0) !== direct.requestClass(name)?.CONSTRUCTOR_ID >>> 0) {
+      throw new Error(en ? 'The method signature changed in Teleproto.' : 'Сигнатура метода изменилась в Teleproto.');
+    }
     return operation['x-tl-request-schema'] ?? operation.requestBody?.content?.['application/json']?.schema ?? {};
   }
 
@@ -291,12 +298,28 @@
     const request = { method, request: pending };
     const card = operationCard;
     const secrets = [credentials.api_hash, credentials.session].filter(Boolean);
-    const body = JSON.stringify({ ...credentials, ...request, confirmed: true });
+    const activeCredentials = credentials;
     clear();
     sending = true;
     submit.disabled = back.disabled = true;
     result.textContent = en ? 'Running…' : 'Выполняем…';
     try {
+      if (direct) {
+        let data;
+        let ok = true;
+        try {
+          data = { result: await direct.call(activeCredentials, method, request.request) };
+        } catch (error) {
+          ok = false;
+          data = { error: error.errorMessage ?? error.message };
+        }
+        const publicData = redact(data, secrets);
+        if (!showResponse(card, { direct: true, response: { ok }, data: publicData, english: en })) {
+          result.textContent = JSON.stringify(publicData, null, 2);
+        }
+        return;
+      }
+      const body = JSON.stringify({ ...activeCredentials, ...request, confirmed: true });
       const response = await fetch('/api/method/call', {
         method: 'POST', credentials: 'omit', redirect: 'error', cache: 'no-store',
         headers: { 'Content-Type': 'application/json' }, body,
@@ -362,6 +385,10 @@
       button.textContent = name === 'users.getFullUser'
         ? (en ? 'Try with session' : 'Попробовать с сессией')
         : (en ? 'Try it out' : 'Попробовать');
+      if (direct && !direct.requestClass(name)) {
+        button.disabled = true;
+        button.title = en ? 'Unavailable in Teleproto' : 'Недоступно в Teleproto';
+      }
       button.addEventListener('click', async () => {
         if (!credentials) {
           authDialog.showModal();
@@ -381,8 +408,8 @@
           renderFields(schema);
           result.textContent = '';
           submit.disabled = false;
-        } catch {
-          if (dialog.open && method === name) result.textContent = en ? 'Could not load fields.' : 'Не удалось загрузить поля.';
+        } catch (error) {
+          if (dialog.open && method === name) result.textContent = error.message || (en ? 'Could not load fields.' : 'Не удалось загрузить поля.');
         }
       });
       const header = body.querySelector('.opblock-section-request-body > .opblock-section-header');

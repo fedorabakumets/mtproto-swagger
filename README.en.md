@@ -2,6 +2,8 @@
 
 **English** · [简体中文](README.zh-CN.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · [Русский](README.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Naijá](README.pcm.md) · [مصري](README.arz.md)
 
+[Swagger on GitHub Pages](https://fedorabakumets.github.io/mtproto-swagger/?lang=en)
+
 Interactive Swagger reference for the **Telegram client API (MTProto)**. Browse 783 methods from TL layer 225, with search, parameter descriptions, response schemas and RPC errors.
 
 [Open Swagger](https://mtproto-swagger-test-production.up.railway.app/?lang=en) · [OpenAPI JSON](https://mtproto-swagger-test-production.up.railway.app/openapi.json?lang=en) · [Report an issue](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
@@ -28,3 +30,4 @@ Open [Swagger on localhost](http://127.0.0.1:8766/?lang=en). You can browse the 
 - [Telegram TL schema](https://core.telegram.org/schema)
 - [Telegram client API methods](https://core.telegram.org/methods)
 - [Telethon Raw API](https://docs.telethon.dev/en/stable/concepts/full-api.html)
+- [Teleproto TL 236](https://github.com/sanyok12345/teleproto/blob/f59adf0c34c4e2f02a95d29d78375b154aa9ef23/teleproto_generator/static/tl/api.tl)
