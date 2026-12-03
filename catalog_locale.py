@@ -1,8 +1,9 @@
 """@fileoverview Выбор языка OpenAPI без изменения идентификаторов методов."""
 import json
+from urllib.parse import urlsplit
 
 
-def localized_spec(spec, root, language):
+def localized_spec(spec, root, language, origin=None):
     """Переводит видимый текст и сохраняет ссылки между операциями и категориями."""
     path = root / f"translations-{language}.json"
     translations = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
@@ -29,6 +30,8 @@ def localized_spec(spec, root, language):
         body = route["post"].get("requestBody")
         if body:
             body["description"] = _body_field_table(body, language)
+    if origin:
+        localized["servers"] = [_swagger_server(origin, language)]
     localized["x-tag-labels"] = labels
     return localized
 
@@ -48,3 +51,23 @@ def _body_field_table(body, language):
         description = " ".join(field.get("description", "").splitlines()).replace("|", r"\|")
         lines.append(f"| `{name}` | `{kind}` | {presence} | {description} |")
     return "\n".join(lines)
+
+
+def _swagger_server(origin, language):
+    """Показывает фактический HTTP-адрес адаптера через переменные сервера."""
+    url = urlsplit(origin)
+    english = language == "en"
+    return {
+        "url": "{scheme}://{host}",
+        "description": "MTProto HTTP adapter" if english else "HTTP-адаптер MTProto",
+        "variables": {
+            "scheme": {
+                "default": url.scheme, "enum": [url.scheme],
+                "description": "Connection protocol" if english else "Протокол подключения",
+            },
+            "host": {
+                "default": url.netloc, "enum": [url.netloc],
+                "description": "Adapter address" if english else "Адрес адаптера",
+            },
+        },
+    }

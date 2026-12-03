@@ -9,6 +9,7 @@
   const specUrl = '/openapi.json?lang=' + language;
   let tagLabels = {};
   const labels = {
+    Servers: 'Серверы', 'Server variables': 'Переменные сервера', 'Computed URL:': 'Итоговый URL:',
     Parameters: 'Параметры', Responses: 'Ответы', 'Request body': 'Тело запроса',
     'No parameters': 'Без параметров', 'Example Value': 'Пример', Schema: 'Схема',
     Name: 'Имя', Description: 'Описание', Code: 'Код', Links: 'Ссылки', 'No links': 'Нет ссылок',
@@ -47,7 +48,7 @@
     document.querySelector('nav').setAttribute('aria-label', 'Documentation sources');
     document.getElementById('official-link').textContent = 'Telegram documentation ↗';
     document.getElementById('page-title').textContent = 'Telegram API methods';
-    document.querySelector('.intro > p').textContent = 'MTProto parameters, response types and errors in Swagger UI.';
+    document.querySelector('.intro > p').textContent = 'OpenAPI reference for the Telegram client API. Browse methods by category to see their arguments, response types, RPC errors and links to the official documentation. The server below is the HTTP adapter for the profile test.';
     shortcut.firstChild.textContent = 'Open ';
     document.querySelector('.intro-actions p').textContent = 'Click Try it out, then Execute. By default, the server returns a demo profile without connecting to Telegram.';
     status.textContent = 'Loading methods…';
@@ -59,7 +60,7 @@
    */
   function localizeSwagger() {
     const root = document.getElementById('swagger-ui');
-    const selector = 'h3,h4,h5,th,button,label,.model-example li,.response-col_links,.parameter__name span,.opblock-external-docs-wrapper p,.opblock-external-docs-wrapper h4,.opblock-section-header span,.opblock-description-wrapper p';
+    const selector = 'h3,h4,h5,th,button,label,.model-example li,.response-col_links,.parameter__name span,.opblock-external-docs-wrapper p,.opblock-external-docs-wrapper h4,.opblock-section-header span,.opblock-description-wrapper p,.servers-title,.servers h4,.servers h5,.servers .computed-url';
     const observer = new MutationObserver(() => {
       for (const element of root.querySelectorAll(selector)) {
         for (const node of element.childNodes) {
@@ -144,6 +145,11 @@
       const response = await fetch(specUrl);
       if (!response.ok) throw new Error('Сервер не вернул OpenAPI JSON.');
       const spec = await response.json();
+      const variables = spec.servers?.[0]?.variables;
+      if (variables?.host) {
+        variables.host.default = location.host;
+        variables.host.enum = [location.host];
+      }
       const demo = spec.paths?.[demoPath]?.post;
       if (!demo) throw new Error('В спецификации отсутствует операция чтения профиля.');
 

@@ -156,7 +156,8 @@ def create_server(port=8766, public_host=None):
     server = ThreadingHTTPServer(("0.0.0.0" if public_host is not None else "127.0.0.1", port), SwaggerHandler)
     server.public_host = public_host.lower() if public_host is not None else None
     server.swagger_password = password
-    server.specs = {language: encode(localized_spec(spec, ROOT, language)) for language in ("ru", "en")}
+    origin = f"https://{public_host}" if public_host else f"http://127.0.0.1:{server.server_port}"
+    server.specs = {language: encode(localized_spec(spec, ROOT, language, origin)) for language in ("ru", "en")}
     return server
 
 

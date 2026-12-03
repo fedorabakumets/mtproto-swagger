@@ -71,7 +71,14 @@ h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spa
 .swagger-ui { font-family: inherit; color: var(--ink); }
 .swagger-ui .wrapper { max-width: none; padding-inline: 0; }
 .swagger-ui .information-container { display: none; }
-.swagger-ui .scheme-container { display: none; }
+.swagger-ui .scheme-container {
+  padding: 16px;
+  margin-bottom: 20px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: none;
+}
+.swagger-ui .scheme-container .computed-url { overflow-wrap: anywhere; }
 .swagger-ui .filter-container { padding: 0 0 12px; }
 .swagger-ui .filter-container .operation-filter-input {
   width: 100%;
