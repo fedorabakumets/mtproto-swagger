@@ -123,7 +123,9 @@ def _catalog_operation(method: dict[str, Any], tag: str, constructors: dict[str,
     errors = docs.get("rpc_errors", [])
     if errors:
         entries = [f"- {code + ' · ' if code else ''}`{name}` — {description}" for code, name, description in errors]
-        operation["description"] += "\n\n### Ошибки MTProto (RPC)\n\n" + "\n".join(entries)
+        operation["responses"]["default"] = {
+            "description": "### Ошибки MTProto (RPC)\n\n" + "\n".join(entries),
+        }
     return operation
 
 
@@ -152,6 +154,9 @@ def _interactive_get_full_user(operation: dict[str, Any]) -> dict[str, Any]:
         "503": "Для живого вызова требуется авторизованная сессия Telethon.",
         "504": "Telegram не ответил вовремя.",
     }
+    rpc_reference = operation["responses"].get("default", {}).get("description")
+    if rpc_reference:
+        statuses["502"] += "\n\n" + rpc_reference
     return {
         **operation,
         "description": (

@@ -25,5 +25,26 @@ def localized_spec(spec, root, language):
         return result
 
     localized = visit(spec)
+    for route in localized["paths"].values():
+        body = route["post"].get("requestBody")
+        if body:
+            body["description"] = _body_field_table(body, language)
     localized["x-tag-labels"] = labels
     return localized
+
+
+def _body_field_table(body, language):
+    """Формирует таблицу Swagger из схемы полей JSON."""
+    schema = body["content"]["application/json"]["schema"]
+    required = set(schema.get("required", []))
+    english = language == "en"
+    headers = ("Name", "Type", "Required", "Description") if english else (
+        "Имя", "Тип", "Обязательное", "Описание",
+    )
+    lines = ["| " + " | ".join(headers) + " |", "| --- | --- | --- | --- |"]
+    for name, field in schema["properties"].items():
+        kind = field.get("x-tl-type", field["type"])
+        presence = ("Yes" if english else "Да") if name in required else ("No" if english else "Нет")
+        description = " ".join(field.get("description", "").splitlines()).replace("|", r"\|")
+        lines.append(f"| `{name}` | `{kind}` | {presence} | {description} |")
+    return "\n".join(lines)

@@ -41,6 +41,15 @@ class CatalogTests(unittest.TestCase):
                 f"https://core.telegram.org/method/{operation['x-tl-method']}",
             )
 
+    def test_keeps_rpc_errors_in_responses(self) -> None:
+        """Проверяет, что коды RPC собраны в ответах и не объявлены HTTP-статусами."""
+        operation = self.spec["paths"]["/catalog/stats.getStoryStats"]["post"]
+        self.assertNotIn("PEER_ID_INVALID", operation["description"])
+        self.assertNotIn("400", operation["responses"])
+        errors = operation["responses"]["default"]["description"]
+        for code in ("CHANNEL_INVALID", "PEER_ID_INVALID", "STORIES_NEVER_CREATED"):
+            self.assertIn(code, errors)
+
     def test_only_profile_has_a_testable_http_route(self) -> None:
         """Проверяет, что запись и другие операции остаются только справочными."""
         active_paths = [

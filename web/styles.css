@@ -112,3 +112,18 @@ h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spa
 }
 
 .language-switch button[aria-pressed="true"] { color: var(--surface); background: var(--blue); }
+
+
+/* Таблица полей тела и скрытие пустой секции параметров URL. */
+.swagger-ui .opblock-section:has(> .opblock-section-request-body):not(:has(> .parameters-container table, > .opblock-section-header .try-out))
+  > :is(.opblock-section-header, .parameters-container) {
+  display: none;
+}
+
+.swagger-ui .opblock-section-request-body .renderedMarkdown table { width: 100%; }
+.swagger-ui .opblock-section-request-body .renderedMarkdown th,
+.swagger-ui .opblock-section-request-body .renderedMarkdown td {
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
