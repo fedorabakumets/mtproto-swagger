@@ -1,0 +1,118 @@
+"""Проверки каталога и демонстрационного HTTP-вызова Telegram MTProto."""
+from __future__ import annotations
+
+import json
+import os
+from contextlib import closing
+from http.client import HTTPConnection
+from pathlib import Path
+from threading import Thread
+import unittest
+from unittest.mock import patch
+
+from profile_adapter import ProfileAdapterError, get_full_user
+from server import create_server
+from tl_catalog import build_spec
+
+
+ROOT = Path(__file__).parent
+PROFILE_PATH = "/api/users/get-full-user"
+
+
+class CatalogTests(unittest.TestCase):
+    """Проверяет полноту и явное разделение просматриваемых и исполняемых методов."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        """Читает проверяемый официальный снимок без обращения к сети."""
+        cls.snapshot = json.loads((ROOT / "tl-schema.json").read_text(encoding="utf-8"))
+        cls.spec = build_spec(cls.snapshot)
+
+    def test_includes_every_method_with_telegram_reference(self) -> None:
+        """Проверяет точное покрытие схемы и ссылки на страницы методов."""
+        raw_names = {item["method"] for item in self.snapshot["methods"]}
+        operations = [route["post"] for route in self.spec["paths"].values()]
+        self.assertGreater(len(raw_names), 700)
+        self.assertEqual(len(operations), len(raw_names))
+        self.assertEqual({operation["x-tl-method"] for operation in operations}, raw_names)
+        for operation in operations:
+            self.assertEqual(
+                operation["externalDocs"]["url"],
+                f"https://core.telegram.org/method/{operation['x-tl-method']}",
+            )
+
+    def test_only_profile_has_a_testable_http_route(self) -> None:
+        """Проверяет, что запись и другие операции остаются только справочными."""
+        active_paths = [
+            path for path, route in self.spec["paths"].items()
+            if route["post"]["x-catalog-only"] is False
+        ]
+        self.assertEqual(active_paths, [PROFILE_PATH])
+        self.assertTrue(self.spec["paths"]["/catalog/messages.sendMessage"]["post"]["x-catalog-only"])
+        form = self.spec["paths"][PROFILE_PATH]["post"]["requestBody"]["content"]["application/json"]["schema"]
+        self.assertEqual(form["required"], ["user"])
+        self.assertEqual(form["properties"]["user"]["type"], "string")
+
+
+class AdapterTests(unittest.TestCase):
+    """Проверяет демонстрационные ответы и безопасные ошибки без Telegram."""
+
+    def test_demo_cannot_call_live_adapter(self) -> None:
+        """Проверяет, что демонстрационный режим не использует Telegram."""
+        with patch.dict(os.environ, {"MTPROTO_LIVE": "0"}, clear=True):
+            with patch("profile_adapter._live", side_effect=AssertionError("Живой вызов запрещён")):
+                self.assertEqual(get_full_user("me")["mode"], "demo")
+                self.assertEqual(get_full_user("@demo_user")["user"]["id"], "0")
+
+    def test_invalid_target_raises_public_bad_request(self) -> None:
+        """Проверяет, что неверное поле ввода отклоняется до отправки запроса."""
+        with patch.dict(os.environ, {"MTPROTO_LIVE": "0"}, clear=True):
+            with self.assertRaises(ProfileAdapterError) as caught:
+                get_full_user("https://example.invalid/")
+        self.assertEqual(caught.exception.status, 400)
+
+
+class LocalHttpTests(unittest.TestCase):
+    """Запускает сервер на случайном локальном порту в демонстрационном режиме."""
+
+    def setUp(self) -> None:
+        """Изолирует окружение и гарантирует остановку HTTP-сервера."""
+        env = patch.dict(os.environ, {"MTPROTO_LIVE": "0"}, clear=True)
+        env.start()
+        self.addCleanup(env.stop)
+        server = create_server(port=0)
+        thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join, timeout=2)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.port = server.server_port
+
+    def request(self, method: str, path: str, payload: str | None = None, **headers: str):
+        """Выполняет только запрос к тестовому localhost и читает JSON."""
+        with closing(HTTPConnection("127.0.0.1", self.port, timeout=3)) as connection:
+            connection.request(method, path, body=payload, headers={"Content-Type": "application/json", **headers})
+            response = connection.getresponse()
+            return response.status, json.loads(response.read())
+
+    def test_local_spec_demo_and_catalog_route(self) -> None:
+        """Подтверждает локальное выполнение профиля и недоступность справочного метода."""
+        status, spec = self.request("GET", "/openapi.json")
+        self.assertEqual(status, 200)
+        self.assertTrue(spec["openapi"].startswith("3."))
+        status, profile = self.request("POST", PROFILE_PATH, '{"user":"me"}')
+        self.assertEqual(status, 200)
+        self.assertEqual(profile["mode"], "demo")
+        http_status, _ = self.request("POST", "/catalog/messages.sendMessage", "{}")
+        self.assertEqual(http_status, 404)
+
+    def test_rejects_bad_json_and_cross_origin(self) -> None:
+        """Проверяет ошибки для некорректного тела и чужого источника."""
+        status, _ = self.request("POST", PROFILE_PATH, "{")
+        self.assertEqual(status, 400)
+        status, _ = self.request("POST", PROFILE_PATH, '{"user":"me"}', Origin="https://example.invalid")
+        self.assertEqual(status, 403)
+
+
+if __name__ == "__main__":
+    unittest.main()

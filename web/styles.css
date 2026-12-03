@@ -1,0 +1,95 @@
+/** @fileoverview Стили локального интерфейса документации MTProto. */
+:root {
+  color-scheme: light;
+  --canvas: #f5f8fc;
+  --surface: #fff;
+  --ink: #132540;
+  --muted: #465b76;
+  --border: #c7d4e5;
+  --blue: #1b4e9e;
+  --blue-hover: #123d82;
+  font-family: Geist, system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--canvas);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, input, select, textarea { font: inherit; }
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid #3475cd; outline-offset: 3px; }
+.shell { width: min(100% - 32px, 1120px); margin-inline: auto; }
+
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3;
+  padding: 8px 12px;
+  background: var(--surface);
+  transform: translateY(-160%);
+}
+.skip-link:focus { transform: none; }
+
+.masthead { border-bottom: 1px solid var(--border); background: var(--surface); }
+.masthead-inner {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding-block: 12px;
+}
+.brand { font-size: 16px; line-height: 24px; font-weight: 700; }
+.brand span { color: var(--blue); }
+nav { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; line-height: 20px; }
+.intro { padding-block: 48px 24px; }
+h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spacing: -.04em; text-wrap: balance; }
+.intro p { margin: 8px 0 0; color: var(--muted); line-height: 1.5; text-wrap: pretty; }
+.intro-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 20px; }
+.intro-actions p { margin: 0; font-size: 14px; max-width: 46ch; }
+.intro-actions button {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--blue);
+  color: var(--surface);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.intro-actions button:hover:not(:disabled) { background: var(--blue-hover); }
+.intro-actions button:disabled { opacity: .65; cursor: default; }
+.load-status { margin-block: 0 16px; color: var(--muted); font-size: 14px; line-height: 20px; }
+.load-status[data-error="true"] { color: #962e2e; }
+#swagger-ui { padding-bottom: 48px; }
+.swagger-ui { font-family: inherit; color: var(--ink); }
+.swagger-ui .wrapper { max-width: none; padding-inline: 0; }
+.swagger-ui .information-container { display: none; }
+.swagger-ui .scheme-container { display: none; }
+.swagger-ui .filter-container { padding: 0 0 12px; }
+.swagger-ui .filter-container .operation-filter-input {
+  width: 100%;
+  min-height: 44px;
+  margin-block: 0;
+  padding-inline: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.swagger-ui .opblock-tag { padding: 12px; }
+.swagger-ui .opblock-tag small { color: var(--muted); }
+.swagger-ui pre, code { font-family: ui-monospace, Consolas, monospace; }
+.swagger-ui .opblock-description-wrapper { overflow-wrap: anywhere; }
+.swagger-ui .opblock-external-docs__link { overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  .intro { padding-top: 24px; }
+  .swagger-ui .opblock .opblock-summary-path { min-width: 0; overflow-wrap: anywhere; }
+  .swagger-ui .opblock .opblock-summary { flex-wrap: wrap; }
+}

@@ -1,0 +1,193 @@
+"""@fileoverview Преобразование схемы Telegram TL в каталог Swagger."""
+
+import re
+from collections import defaultdict
+from typing import Any
+from method_docs import load_method_docs
+
+
+_METHOD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*\Z")
+_FLAG = re.compile(r"flags\d*\.\d+\?(.+)\Z")
+_VECTOR = re.compile(r"(?:[Vv]ector)<(.+)>\Z")
+_TAG_NAMES = {
+    "account": "Аккаунт", "auth": "Авторизация", "bots": "Боты",
+    "channels": "Каналы и супергруппы", "chatlists": "Папки чатов",
+    "contacts": "Контакты", "folders": "Папки", "fragment": "Fragment",
+    "help": "Конфигурация и справка", "langpack": "Переводы",
+    "messages": "Сообщения", "payments": "Платежи", "phone": "Звонки",
+    "photos": "Фотографии", "premium": "Telegram Premium",
+    "smsjobs": "SMS", "stats": "Статистика", "stickers": "Стикеры",
+    "stories": "Истории", "updates": "Обновления", "upload": "Файлы",
+    "users": "Пользователи",
+}
+_METHOD_CAPTIONS = {
+    "account.getPrivacy": "Прочитать настройки приватности",
+    "channels.getFullChannel": "Получить подробные сведения о канале",
+    "contacts.resolveUsername": "Найти чат или пользователя по имени",
+    "messages.editMessage": "Изменить сообщение",
+    "messages.forwardMessages": "Переслать сообщения",
+    "messages.getDialogs": "Получить список диалогов",
+    "messages.getHistory": "Прочитать историю чата",
+    "messages.search": "Найти сообщения в чате",
+    "messages.sendMessage": "Отправить сообщение",
+    "users.getFullUser": "Получить подробный профиль пользователя",
+}
+_CATALOG_DESCRIPTION = "Метод клиентского API Telegram. Карточка описывает аргументы и ответ TL."
+
+
+def _type_schema(tl_type: str, constructors: dict[str, list[str]]) -> dict[str, Any]:
+    """Возвращает понятное Swagger представление одного типа TL."""
+    vector = _VECTOR.fullmatch(tl_type)
+    if vector:
+        return {"type": "array", "items": _type_schema(vector.group(1), constructors), "x-tl-type": tl_type}
+    primitive: dict[str, dict[str, Any]] = {
+        "int": {"type": "integer", "format": "int32"},
+        "long": {"type": "string", "pattern": r"^-?\d+$", "description": "64-битное целое в десятичной записи."},
+        "double": {"type": "number", "format": "double"},
+        "string": {"type": "string"},
+        "bytes": {"type": "string", "format": "byte"},
+        "Bool": {"type": "boolean"},
+        "true": {"type": "boolean", "enum": [True]},
+        "int128": {"type": "string", "format": "byte"},
+        "int256": {"type": "string", "format": "byte"},
+    }
+    if tl_type in primitive:
+        return {**primitive[tl_type], "x-tl-type": tl_type}
+    available = constructors.get(tl_type, [])
+    schema: dict[str, Any] = {"type": "object", "x-tl-type": tl_type, "additionalProperties": True}
+    if available:
+        schema["properties"] = {"_": {"type": "string", "enum": available, "description": "Имя конструктора TL."}}
+    schema["description"] = f"Тип TL: {tl_type}."
+    return schema
+
+
+def _request_body(fields: dict[str, Any], required: list[str]) -> dict[str, Any]:
+    """Формирует схему JSON тела с явным списком обязательных свойств."""
+    schema: dict[str, Any] = {"type": "object", "properties": fields, "additionalProperties": False}
+    if required:
+        schema["required"] = required
+    return {"required": bool(required), "content": {"application/json": {"schema": schema}}}
+
+
+def _catalog_operation(method: dict[str, Any], tag: str, constructors: dict[str, list[str]],
+                       docs: dict[str, Any]) -> dict[str, Any]:
+    """Описывает одну операцию TL и скрывает вычисляемые маски флагов."""
+    name = method["method"]
+    response_type = method.get("type") or "Object"
+    operation = {
+        "operationId": name,
+        "tags": [tag],
+        "summary": docs.get("summary") or _METHOD_CAPTIONS.get(name, name),
+        "description": docs.get("description") or _CATALOG_DESCRIPTION,
+        "externalDocs": {"description": "Официальная документация Telegram", "url": f"https://core.telegram.org/method/{name}"},
+        "x-tl-method": name,
+        "x-tl-id": method.get("id"),
+        "x-tl-result": response_type,
+        "x-catalog-only": True,
+        "responses": {
+            "200": {
+                "description": f"Результат MTProto, тип TL {response_type}.",
+                "content": {"application/json": {"schema": _type_schema(response_type, constructors)}},
+            },
+        },
+    }
+    fields = {}
+    required = []
+    for parameter in method.get("params", []):
+        field_name, field_type = parameter.get("name"), parameter.get("type")
+        if not isinstance(field_name, str) or not isinstance(field_type, str) or field_type == "#":
+            continue
+        flag = _FLAG.fullmatch(field_type)
+        if flag:
+            fields[field_name] = {**_type_schema(flag.group(1), constructors), "x-tl-flag": field_type}
+        else:
+            fields[field_name] = _type_schema(field_type, constructors)
+            required.append(field_name)
+        field_docs = docs.get("parameters", {}).get(field_name)
+        if field_docs:
+            fields[field_name]["description"] = field_docs
+    if fields:
+        operation["requestBody"] = _request_body(fields, required)
+    return operation
+
+
+def _interactive_get_full_user(operation: dict[str, Any]) -> dict[str, Any]:
+    """Описывает единственный маршрут, который действительно выполняет метод."""
+    user_schema = {"type": "object", "properties": {
+        "id": {"type": "string", "description": "Числовой ID в десятичной записи."},
+        "first_name": {"type": "string", "nullable": True},
+        "last_name": {"type": "string", "nullable": True},
+        "username": {"type": "string", "nullable": True},
+        "about": {"type": "string", "nullable": True},
+        "bot": {"type": "boolean"},
+        "verified": {"type": "boolean"},
+    }}
+    success = {"type": "object", "required": ["mode", "user"], "properties": {
+        "mode": {"type": "string", "enum": ["demo", "live"]},
+        "user": user_schema,
+    }}
+    error = {"type": "object", "required": ["error"], "properties": {"error": {"type": "string"}}}
+    statuses = {
+        "400": "Некорректный пользователь или неверное тело запроса.",
+        "403": "Вызов разрешён в локальном интерфейсе.",
+        "404": "Пользователь не найден или недоступен аккаунту.",
+        "429": "Telegram временно ограничил частоту вызовов.",
+        "502": "Не удалось получить профиль от Telegram.",
+        "503": "Для живого вызова требуется авторизованная сессия Telethon.",
+        "504": "Telegram не ответил вовремя.",
+    }
+    return {
+        **operation,
+        "description": (
+            "По умолчанию тестовый маршрут возвращает демонстрационный профиль. "
+            "В живом режиме сервер читает профиль через Telethon. "
+            "Введите @username, числовой ID, который знает сессия, или me для своего аккаунта."
+        ),
+        "x-catalog-only": False,
+        "requestBody": _request_body({"user": {
+            "type": "string", "maxLength": 40, "minLength": 1, "example": "me",
+            "description": "Имя пользователя, известный сессии числовой ID или me.",
+            "x-tl-type": "InputUser",
+        }}, ["user"]),
+        "responses": {
+            "200": {"description": "Поля профиля, возвращаемые тестовым сервером.",
+                    "content": {"application/json": {"schema": success}}},
+            **{code: {"description": description, "content": {"application/json": {"schema": error}}}
+               for code, description in statuses.items()},
+        },
+    }
+
+
+def build_spec(tl: dict[str, Any]) -> dict[str, Any]:
+    """Строит самодостаточную спецификацию из JSON с методами и конструкторами Telegram."""
+    constructors = defaultdict(list)
+    for item in tl.get("constructors", []):
+        name, result = item.get("predicate"), item.get("type")
+        if isinstance(name, str) and isinstance(result, str):
+            constructors[result].append(name)
+    paths = {}
+    tags = {}
+    docs = load_method_docs()
+    for method in tl.get("methods", []):
+        name = method.get("method")
+        if not isinstance(name, str) or not _METHOD.fullmatch(name):
+            continue
+        namespace, dot, _ = name.partition(".")
+        tag = _TAG_NAMES.get(namespace, namespace) if dot else "Служебные методы"
+        tags[tag] = {"name": tag, "description": f"Пространство имён TL: {namespace}." if dot else "Глобальные операции TL."}
+        operation = _catalog_operation(method, tag, constructors, docs.get(name, {}))
+        if name == "users.getFullUser":
+            paths["/api/users/get-full-user"] = {"post": _interactive_get_full_user(operation)}
+        else:
+            paths[f"/catalog/{name}"] = {"post": operation}
+    return {
+        "openapi": "3.0.3",
+        "info": {
+            "title": "Telegram MTProto · тестовый каталог",
+            "version": "0.1.0",
+            "description": "Каталог методов клиентского API Telegram. Живой вызов доступен только для users.getFullUser.",
+        },
+        "servers": [{"url": "/"}],
+        "tags": list(tags.values()),
+        "paths": paths,
+    }

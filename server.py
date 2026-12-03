@@ -1,0 +1,169 @@
+"""Локальный HTTP-сервер справочника MTProto и одного учебного вызова."""
+
+import argparse
+import json
+import os
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from profile_adapter import ProfileAdapterError, get_full_user
+from tl_catalog import build_spec
+from web_access import has_swagger_access
+
+
+ROOT = Path(__file__).resolve().parent
+LIMIT = 4096
+ASSETS = {
+    "/": ("web/index.html", "text/html; charset=utf-8"),
+    "/styles.css": ("web/styles.css", "text/css; charset=utf-8"),
+    "/app.js": ("web/app.js", "text/javascript; charset=utf-8"),
+    "/vendor/swagger-ui.css": ("vendor/swagger-ui.css", "text/css; charset=utf-8"),
+    "/vendor/swagger-ui-bundle.js": ("vendor/swagger-ui-bundle.js", "text/javascript; charset=utf-8"),
+}
+TEST_ROUTE = "/api/users/get-full-user"
+
+
+def encode(value):
+    """Возвращает JSON для локального интерфейса в UTF-8."""
+    return json.dumps(value, ensure_ascii=False).encode("utf-8")
+
+
+class SwaggerHandler(BaseHTTPRequestHandler):
+    """Отдаёт статический интерфейс и обрабатывает один разрешённый вызов."""
+
+    def setup(self):
+        """Ограничивает ожидание заголовков и тела локального запроса."""
+        self.request.settimeout(10)
+        super().setup()
+
+    def log_message(self, _format, *_args):
+        """Исключает ввод пользователя и детали подключения из журнала."""
+
+    def respond(self, status, body, content_type="application/json; charset=utf-8", challenge=False):
+        """Отправляет ответ с указанным статусом и типом содержимого."""
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Frame-Options", "DENY")
+        if challenge:
+            self.send_header("WWW-Authenticate", 'Basic realm="MTProto Swagger", charset="UTF-8"')
+        self.end_headers()
+        self.wfile.write(body)
+
+    def error(self, status, message):
+        """Возвращает публичную причину ошибки без внутренних подробностей."""
+        self.respond(status, encode({"error": message}))
+
+    def allowed_host(self):
+        """Ограничивает доступ адресом локального сервера."""
+        port = self.server.server_port
+        if self.server.public_host is not None:
+            return (self.headers.get("Host") or "").lower() == self.server.public_host
+        return (self.headers.get("Host") or "").lower() in (f"127.0.0.1:{port}", f"localhost:{port}")
+
+    def require_access(self):
+        """На Railway открывает интерфейс и вызовы только после входа."""
+        if self.server.public_host is None:
+            return True
+        password = self.server.swagger_password
+        if not password:
+            self.error(HTTPStatus.SERVICE_UNAVAILABLE, "Настройте пароль Swagger в переменных сервиса.")
+        elif has_swagger_access(self.headers.get("Authorization"), password):
+            return True
+        else:
+            self.respond(HTTPStatus.UNAUTHORIZED, encode({"error": "Войдите в Swagger."}), challenge=True)
+        return False
+
+    def do_GET(self):
+        """Выдаёт интерфейс и заранее подготовленный каталог."""
+        if self.path == "/health":
+            return self.respond(HTTPStatus.OK, encode({"status": "ok"}))
+        if not self.allowed_host():
+            return self.error(HTTPStatus.FORBIDDEN, "Используйте локальный адрес сервера.")
+        if not self.require_access():
+            return
+        path = urlsplit(self.path).path
+        if path == "/openapi.json":
+            return self.respond(HTTPStatus.OK, self.server.spec)
+        asset = ASSETS.get(path)
+        if not asset:
+            return self.error(HTTPStatus.NOT_FOUND, "Страница не найдена.")
+        name, content_type = asset
+        try:
+            content = (ROOT / name).read_bytes()
+        except OSError:
+            return self.error(HTTPStatus.NOT_FOUND, "Файл интерфейса недоступен.")
+        self.respond(HTTPStatus.OK, content, content_type)
+
+    def do_POST(self):
+        """Принимает короткий JSON и выполняет проверку профиля."""
+        if not self.allowed_host() or self.headers.get("Sec-Fetch-Site") not in (None, "same-origin", "none"):
+            return self.error(HTTPStatus.FORBIDDEN, "Тестовый вызов доступен только из локального интерфейса.")
+        origin = self.headers.get("Origin")
+        scheme = "https" if self.server.public_host is not None else "http"
+        if origin is not None and origin.lower() != f"{scheme}://{self.headers.get('Host', '').lower()}":
+            return self.error(HTTPStatus.FORBIDDEN, "Тестовый вызов доступен только из локального интерфейса.")
+        if not self.require_access():
+            return
+        if urlsplit(self.path).path != TEST_ROUTE:
+            return self.error(HTTPStatus.NOT_FOUND, "Эта операция доступна только в справочнике.")
+        if self.headers.get_content_type() != "application/json":
+            return self.error(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "Передайте тело в формате JSON.")
+        try:
+            size = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            return self.error(HTTPStatus.LENGTH_REQUIRED, "Нужно указать размер тела запроса.")
+        if not 0 < size <= LIMIT:
+            return self.error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "Размер JSON должен быть от 1 до 4096 байт.")
+        try:
+            payload = json.loads(self.rfile.read(size))
+        except (ValueError, RecursionError):
+            return self.error(HTTPStatus.BAD_REQUEST, "Тело запроса должно содержать корректный JSON.")
+        user = payload.get("user") if isinstance(payload, dict) else None
+        if not isinstance(user, str) or not 1 <= len(user.strip()) <= 64:
+            return self.error(HTTPStatus.BAD_REQUEST, "Укажите имя пользователя или числовой ID в поле user.")
+        try:
+            result = get_full_user(user.strip())
+        except ProfileAdapterError as error:
+            return self.error(error.status, str(error))
+        except Exception:
+            return self.error(HTTPStatus.INTERNAL_SERVER_ERROR, "Не удалось выполнить тестовый вызов.")
+        self.respond(HTTPStatus.OK, encode(result))
+
+
+def create_server(port=8766, public_host=None):
+    """Загружает снимок TL и включает закрытый доступ на Railway."""
+    password = os.environ.get("SWAGGER_ACCESS_PASSWORD", "")
+    if public_host is not None and len(password) < 24:
+        password = ""
+    with (ROOT / "tl-schema.json").open(encoding="utf-8") as source:
+        spec = encode(build_spec(json.load(source)))
+    server = ThreadingHTTPServer(("0.0.0.0" if public_host is not None else "127.0.0.1", port), SwaggerHandler)
+    server.public_host = public_host.lower() if public_host is not None else None
+    server.swagger_password = password
+    server.spec = spec
+    return server
+
+
+def main():
+    """Запускает сервер на выбранном локальном порту."""
+    parser = argparse.ArgumentParser(description="Локальный Swagger для клиентского Telegram API")
+    parser.add_argument("--port", type=int, default=os.environ.get("PORT", 8766), help="Порт сервера")
+    options = parser.parse_args()
+    try:
+        public_host = os.environ.get("RAILWAY_PUBLIC_DOMAIN", "" if "RAILWAY_ENVIRONMENT_ID" in os.environ else None)
+        with create_server(options.port, public_host) as server:
+            address = f"https://{public_host}/" if public_host else f"http://127.0.0.1:{server.server_port}/"
+            print(f"Swagger MTProto: {address}", flush=True)
+            server.serve_forever()
+    except KeyboardInterrupt:
+        return
+
+
+if __name__ == "__main__":
+    main()

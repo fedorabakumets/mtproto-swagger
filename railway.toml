@@ -1,0 +1,4 @@
+# Railway проверяет доступность процесса перед переключением трафика.
+[deploy]
+healthcheckPath = "/health"
+healthcheckTimeout = 30

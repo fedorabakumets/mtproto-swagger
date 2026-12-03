@@ -1,0 +1,7 @@
+__pycache__/
+.venv/
+.env
+.env.*
+.railway/
+*.session
+*.session-journal
