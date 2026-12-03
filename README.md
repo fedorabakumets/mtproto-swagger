@@ -2,7 +2,7 @@
 
 Интерактивный Swagger-справочник **клиентского API Telegram (MTProto)**. В каталоге 783 метода слоя TL 225, поиск по методам, описания параметров, схемы ответа и RPC-ошибки. Интерфейс доступен на русском и английском.
 
-[Открыть Swagger](https://mtproto-swagger-test-production.up.railway.app/) · [OpenAPI JSON](https://mtproto-swagger-test-production.up.railway.app/openapi.json) · [Сообщить об ошибке](https://github.com/fedorabakumets/mtproto-swagger-test/issues/new)
+[Открыть Swagger](https://mtproto-swagger-test-production.up.railway.app/) · [OpenAPI JSON](https://mtproto-swagger-test-production.up.railway.app/openapi.json) · [Сообщить об ошибке](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
 
 ## Как пользоваться
 
