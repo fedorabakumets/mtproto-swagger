@@ -41,6 +41,17 @@ class CatalogTests(unittest.TestCase):
                 f"https://core.telegram.org/method/{operation['x-tl-method']}",
             )
 
+    def test_media_schema_exposes_peer_constructors_and_access(self) -> None:
+        """Проверяет варианты получателя и опубликованные правила доступа."""
+        operation = self.spec["paths"]["/catalog/messages.sendMedia"]["post"]
+        schema = operation["requestBody"]["content"]["application/json"]["schema"]
+        peer = schema["properties"]["peer"]
+        self.assertIn({"$ref": "#/components/schemas/inputPeerUser"}, peer["oneOf"])
+        fields = self.spec["components"]["schemas"]["inputPeerUser"]["properties"]
+        self.assertEqual(fields["user_id"]["x-tl-type"], "long")
+        self.assertEqual(operation["x-telegram-audience"], "both")
+        self.assertTrue(operation["x-telegram-related"])
+
     def test_keeps_rpc_errors_in_responses(self) -> None:
         """Проверяет, что коды RPC собраны в ответах и не объявлены HTTP-статусами."""
         operation = self.spec["paths"]["/catalog/stats.getStoryStats"]["post"]

@@ -33,6 +33,21 @@ def parse_page(name, page):
                 result[target].append([key, kind.strip("`"), description])
     if sections.get("Result", "").strip():
         result["result"] = re.sub(r"\]\(/", f"]({ORIGIN}/", sections["Result"].strip())
+    access = {
+        "Only users can use this method": "user",
+        "Only bots can use this method": "bot",
+        "Both users and bots can use this method": "both",
+    }
+    for heading, audience in access.items():
+        if heading in sections:
+            result["audience"] = audience
+            break
+    links = []
+    for title, path in re.findall(r"^#### \[([^\]]+)\]\((/(?:api|mtproto)/[^ )]+)\)",
+                                  sections.get("Related pages", ""), re.M):
+        links.append([title, ORIGIN + path])
+    if links:
+        result["related"] = links
     return result
 
 
@@ -58,7 +73,7 @@ def main():
     with ThreadPoolExecutor(max_workers=12) as executor:
         docs = {name: doc or previous.get(name, {}) for name, doc in executor.map(fetch_method, names)}
     docs = {name: doc for name, doc in docs.items() if doc}
-    path.write_text(json.dumps(docs, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(docs, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"Загружено {len(docs)} из {len(names)} страниц")
 
 

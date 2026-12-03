@@ -26,7 +26,9 @@ def localized_spec(spec, root, language):
 
     localized = visit(spec)
     for route in localized["paths"].values():
-        body = route["post"].get("requestBody")
+        operation = route["post"]
+        _append_telegram_docs(operation, language)
+        body = operation.get("requestBody")
         if body:
             body["description"] = _body_field_table(body, language)
     localized["x-tag-labels"] = labels
@@ -48,3 +50,22 @@ def _body_field_table(body, language):
         description = " ".join(field.get("description", "").splitlines()).replace("|", r"\|")
         lines.append(f"| `{name}` | `{kind}` | {presence} | {description} |")
     return "\n".join(lines)
+
+
+def _append_telegram_docs(operation, language):
+    """Добавляет аудиторию и ссылки из структурированных данных Telegram."""
+    english = language == "en"
+    audience = {
+        "user": ("Telegram users only.", "Только пользователи Telegram."),
+        "bot": ("Telegram bots only.", "Только боты Telegram."),
+        "both": ("Telegram users and bots.", "Пользователи и боты Telegram."),
+    }.get(operation.get("x-telegram-audience"))
+    if audience:
+        title = "Who can call this method" if english else "Кто может вызвать метод"
+        operation["description"] += f"\n\n**{title}** · {audience[0 if english else 1]}"
+    links = operation.get("x-telegram-related", [])
+    if links:
+        heading = "Related documentation" if english else "Связанная документация"
+        operation["description"] += f"\n\n**{heading}**\n\n" + "\n".join(
+            f"- [{title}]({url})" for title, url in links
+        )

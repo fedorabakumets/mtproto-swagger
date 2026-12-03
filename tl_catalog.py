@@ -40,11 +40,11 @@ _METHOD_CAPTIONS = {
 _CATALOG_DESCRIPTION = "Метод клиентского API Telegram. Карточка описывает аргументы и ответ TL."
 
 
-def _type_schema(tl_type: str, constructors: dict[str, list[str]]) -> dict[str, Any]:
+def _type_schema(tl_type: str, constructors: dict[str, list[dict[str, Any]]], expand: bool = True) -> dict[str, Any]:
     """Возвращает понятное Swagger представление одного типа TL."""
     vector = _VECTOR.fullmatch(tl_type)
     if vector:
-        return {"type": "array", "items": _type_schema(vector.group(1), constructors), "x-tl-type": tl_type}
+        return {"type": "array", "items": _type_schema(vector.group(1), constructors, expand), "x-tl-type": tl_type}
     primitive: dict[str, dict[str, Any]] = {
         "int": {"type": "integer", "format": "int32"},
         "long": {"type": "string", "pattern": r"^-?\d+$", "description": "64-битное целое в десятичной записи."},
@@ -60,10 +60,39 @@ def _type_schema(tl_type: str, constructors: dict[str, list[str]]) -> dict[str, 
         return {**primitive[tl_type], "x-tl-type": tl_type}
     available = constructors.get(tl_type, [])
     schema: dict[str, Any] = {"type": "object", "x-tl-type": tl_type, "additionalProperties": True}
-    if available:
-        schema["properties"] = {"_": {"type": "string", "enum": available, "description": "Имя конструктора TL."}}
+    if available and expand:
+        schema.pop("additionalProperties")
+        schema["oneOf"] = [
+            {"$ref": f"#/components/schemas/{item['predicate']}"} for item in available
+        ]
+    elif available:
+        schema["properties"] = {"_": {"type": "string", "enum": [item["predicate"] for item in available]}}
     schema["description"] = f"Тип TL: {tl_type}."
     return schema
+
+
+def _constructor_schema(item: dict[str, Any], constructors: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
+    """Раскрывает поля конструктора на один уровень, включая условные поля."""
+    name = item["predicate"]
+    fields = {"_": {"type": "string", "enum": [name]}}
+    required = ["_"]
+    for field in item.get("params", []):
+        field_name, field_type = field["name"], field["type"]
+        if field_type == "#":
+            continue
+        flag = _FLAG.fullmatch(field_type)
+        fields[field_name] = _type_schema(flag.group(1) if flag else field_type, constructors, expand=False)
+        if flag:
+            fields[field_name]["x-tl-flag"] = field_type
+        else:
+            required.append(field_name)
+    return {
+        "title": name,
+        "type": "object",
+        "properties": fields,
+        "required": required,
+        "additionalProperties": False,
+    }
 
 
 def _request_body(fields: dict[str, Any], required: list[str]) -> dict[str, Any]:
@@ -83,7 +112,7 @@ def _argument_description(fields: dict[str, Any], required: list[str]) -> str:
     return "\n".join(entries)
 
 
-def _catalog_operation(method: dict[str, Any], tag: str, constructors: dict[str, list[str]],
+def _catalog_operation(method: dict[str, Any], tag: str, constructors: dict[str, list[dict[str, Any]]],
                        docs: dict[str, Any]) -> dict[str, Any]:
     """Описывает одну операцию TL и скрывает вычисляемые маски флагов."""
     name = method["method"]
@@ -98,6 +127,8 @@ def _catalog_operation(method: dict[str, Any], tag: str, constructors: dict[str,
         "x-tl-id": method.get("id"),
         "x-tl-result": response_type,
         "x-catalog-only": True,
+        "x-telegram-audience": docs.get("audience"),
+        "x-telegram-related": docs.get("related", []),
         "responses": {
             "200": {
                 "description": f"Результат MTProto · `{response_type}`." + ("\n\n" + docs["result"] if docs.get("result") else ""),
@@ -190,7 +221,7 @@ def build_spec(tl: dict[str, Any]) -> dict[str, Any]:
     for item in tl.get("constructors", []):
         name, result = item.get("predicate"), item.get("type")
         if isinstance(name, str) and isinstance(result, str):
-            constructors[result].append(name)
+            constructors[result].append(item)
     paths = {}
     tags = {}
     docs = load_method_docs()
@@ -219,4 +250,8 @@ def build_spec(tl: dict[str, Any]) -> dict[str, Any]:
         "servers": [{"url": "/"}],
         "tags": list(tags.values()),
         "paths": paths,
+        "components": {"schemas": {
+            item["predicate"]: _constructor_schema(item, constructors)
+            for items in constructors.values() for item in items
+        }},
     }
