@@ -3,8 +3,8 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from urllib.parse import urlencode
-from urllib.request import urlopen
+from subprocess import check_output, SubprocessError
+from urllib.parse import quote, urlencode
 from tl_catalog import build_spec
 
 ROOT = Path(__file__).parent
@@ -23,17 +23,19 @@ def translate(batch, language):
 
     delimiter = "\n◆◆◆\n"
     payload = delimiter.join(TOKENS.sub(protect, line) for line in batch)
-    query = urlencode({"client": "gtx", "sl": "auto", "tl": language, "dt": "t", "q": payload})
+    query = urlencode({"client": "gtx", "sl": "en", "tl": language, "dt": "t", "q": payload}, quote_via=quote)
     for _ in range(3):
         try:
-            with urlopen("https://translate.googleapis.com/translate_a/single?" + query, timeout=15) as response:
-                result = json.load(response)
+            result = json.loads(check_output([
+                "curl", "--silent", "--fail", "--max-time", "15",
+                "https://translate.googleapis.com/translate_a/single?" + query,
+            ]))
             translated = "".join(part[0] or "" for part in result[0])
             rows = re.split(r"\s*◆\s*◆\s*◆\s*", translated)
             if len(rows) == len(batch):
                 return [(line, MARKER.sub(lambda match: tokens[int(match[1])], row).strip())
                         for line, row in zip(batch, rows)]
-        except (OSError, ValueError, IndexError):
+        except (OSError, ValueError, IndexError, SubprocessError):
             continue
     return []
 

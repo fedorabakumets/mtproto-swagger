@@ -4,8 +4,11 @@
   const status = document.getElementById('swagger-status');
   const shortcut = document.getElementById('open-preview');
 
-  const language = new URL(location.href).searchParams.get('lang') === 'en' ? 'en' : 'ru';
-  const english = language === 'en';
+  const languageSelect = document.getElementById('language-select');
+  const requested = new URL(location.href).searchParams.get('lang');
+  const language = Array.from(languageSelect.options).some(option => option.value === requested) ? requested : 'ru';
+  const english = language !== 'ru';
+  let ui = {};
   const specUrl = '/openapi.json?lang=' + language;
   let tagLabels = {};
   const labels = {
@@ -27,20 +30,18 @@
   function setupLanguage() {
     document.documentElement.lang = language;
     document.getElementById('openapi-link').href = specUrl;
-    for (const button of document.querySelectorAll('[data-language]')) {
-      button.setAttribute('aria-pressed', String(button.dataset.language === language));
-      button.addEventListener('click', () => {
-        if (button.dataset.language === language) return;
-        const page = new URL(location.href);
-        const [category, operation] = page.hash.slice(2).split('/');
-        if (page.hash.startsWith('#/')) {
-          const canonical = Object.keys(tagLabels).find(tag => encodeURIComponent(tagLabels[tag]) === category);
-          if (canonical) page.hash = '#/' + encodeURIComponent(canonical) + (operation ? '/' + operation : '');
-        }
-        page.searchParams.set('lang', button.dataset.language);
-        location.assign(page.href);
-      });
-    }
+    languageSelect.value = language;
+    document.documentElement.dir = ['ar', 'arz', 'ur'].includes(language) ? 'rtl' : 'ltr';
+    languageSelect.addEventListener('change', () => {
+      const page = new URL(location.href);
+      const [category, operation] = page.hash.slice(2).split('/');
+      if (page.hash.startsWith('#/')) {
+        const canonical = Object.keys(tagLabels).find(tag => encodeURIComponent(tagLabels[tag]) === category);
+        if (canonical) page.hash = '#/' + encodeURIComponent(canonical) + (operation ? '/' + operation : '');
+      }
+      page.searchParams.set('lang', languageSelect.value);
+      location.assign(page.href);
+    });
     if (!english) return;
     document.title = 'Telegram MTProto methods';
     document.querySelector('.skip-link').textContent = 'Skip to methods';
@@ -75,6 +76,42 @@
       }
     });
     observer.observe(root, { childList: true, subtree: true, characterData: true });
+  }
+
+  /**
+   * Локализует служебные подписи интерфейса и вновь открываемых диалогов.
+   * @param dictionary - Словарь фраз интерфейса.
+   */
+  function applyInterfaceLanguage(dictionary) {
+    const selector = 'h1,h2,h3,h4,h5,p,th,button,option,label,span,a,.response-col_links,input,select,nav,[aria-label]';
+    const translated = new WeakMap();
+    const raw = value => {
+      const text = value.trim();
+      const prefix = text.startsWith('🔑 ') ? '🔑 ' : '';
+      const word = text.slice(prefix.length);
+      return Object.hasOwn(dictionary, word) ? value.replace(text, prefix + dictionary[word]) : value;
+    };
+    const update = () => {
+      for (const element of document.body.querySelectorAll(selector)) {
+        if (element.closest('pre,code,#language-select option')) continue;
+        for (const node of element.childNodes) {
+          if (node.nodeType !== Node.TEXT_NODE || translated.get(node) === node.textContent) continue;
+          const original = node.textContent;
+          const next = raw(original);
+          translated.set(node, next);
+          if (next !== original) node.textContent = next;
+        }
+        for (const attribute of ['placeholder', 'aria-label', 'title']) {
+          const value = element.getAttribute(attribute);
+          if (value) {
+            const next = raw(value);
+            if (next !== value) element.setAttribute(attribute, next);
+          }
+        }
+      }
+    };
+    update();
+    new MutationObserver(update).observe(document.body, { childList: true, subtree: true, characterData: true });
   }
 
   /**
@@ -143,9 +180,9 @@
     const count = Object.keys(spec.paths).length;
     const methods = english ? (count === 1 ? 'method' : 'methods')
       : { one: 'метод', few: 'метода', many: 'методов', other: 'методов' }[new Intl.PluralRules('ru').select(count)];
-    const items = ['OpenAPI ' + spec.openapi, count + ' ' + methods];
+    const items = ['OpenAPI ' + spec.openapi, count + ' ' + (ui[methods] ?? methods)];
     if (Number.isInteger(spec['x-telegram-layer'])) {
-      items.push((english ? 'TL Layer ' : 'Слой TL ') + spec['x-telegram-layer']);
+      items.push((english ? (ui['TL Layer'] ?? 'TL Layer') + ' ' : 'Слой TL ') + spec['x-telegram-layer']);
     }
     meta.textContent = items.join(' · ');
     meta.hidden = false;
@@ -158,7 +195,14 @@
   async function load() {
     try {
       if (!window.SwaggerUIBundle) throw new Error('Файлы Swagger UI недоступны.');
-      const response = await fetch(specUrl);
+      const [response, locale] = await Promise.all([
+        fetch(specUrl),
+        language !== 'en' && language !== 'ru' ? fetch('/locale.json?lang=' + encodeURIComponent(language)) : null,
+      ]);
+      if (locale?.ok) {
+        ui = await locale.json();
+        applyInterfaceLanguage(ui);
+      }
       if (!response.ok) throw new Error('Сервер не вернул OpenAPI JSON.');
       const spec = await response.json();
       showCatalogMetadata(spec);
@@ -168,7 +212,7 @@
       tagLabels = spec['x-tag-labels'] ?? {};
       localizeDeepLink(spec);
       if (!english) localizeSwagger();
-      const ui = window.SwaggerUIBundle({
+      const swagger = window.SwaggerUIBundle({
         spec,
         dom_id: '#swagger-ui',
         validatorUrl: null,
@@ -183,11 +227,11 @@
       });
       shortcut.disabled = false;
       shortcut.addEventListener('click', () => {
-        ui.layoutActions.updateFilter(demoPath);
+        swagger.layoutActions.updateFilter(demoPath);
         const tag = demo.tags?.[0];
         if (tag) {
-          ui.layoutActions.show(['operations-tag', tag], true);
-          ui.layoutActions.show(['operations', tag, demo.operationId], true);
+          swagger.layoutActions.show(['operations-tag', tag], true);
+          swagger.layoutActions.show(['operations', tag, demo.operationId], true);
         }
         document.getElementById('swagger-ui').focus();
       });

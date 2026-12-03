@@ -95,24 +95,22 @@ h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spa
   .swagger-ui .opblock .opblock-summary { flex-wrap: wrap; }
 }
 
-.language-switch {
-  display: inline-flex;
-  padding: 3px;
-  gap: 3px;
+.language-select {
+  min-height: 36px;
+  max-width: 100%;
+  padding: 6px 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-}
-
-.language-switch button {
-  padding: 5px 10px;
-  border: 0;
-  border-radius: 5px;
-  color: var(--blue);
+  border-radius: 6px;
   background: var(--surface);
-  cursor: pointer;
+  color: var(--blue);
 }
 
-.language-switch button[aria-pressed="true"] { color: var(--surface); background: var(--blue); }
+[dir="rtl"] .swagger-ui pre,
+[dir="rtl"] .local-method-fields :is(input, textarea) {
+  direction: ltr;
+  text-align: left;
+}
+
 
 
 /* Таблица полей тела и скрытие пустой секции параметров URL. */

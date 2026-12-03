@@ -6,7 +6,7 @@
   const submit = document.getElementById('session-submit');
   const open = document.getElementById('session-open');
   const close = document.getElementById('session-close');
-  const english = document.documentElement.lang === 'en';
+  const english = document.documentElement.lang !== 'ru';
   const errors = {
     400: 'Проверьте API ID, API hash и формат Telethon StringSession.',
     422: 'Telegram отклонил сессию. Проверьте авторизацию и отключите её в других приложениях.',

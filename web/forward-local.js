@@ -1,6 +1,6 @@
 /** @fileoverview Диалог подтверждения вызовов MTProto со своей сессией. */
 (() => {
-  const en = document.documentElement.lang === 'en';
+  const en = document.documentElement.lang !== 'ru';
   const base = document.getElementById('session-dialog');
   let credentials;
 
@@ -103,7 +103,7 @@
    * @returns Схема тела запроса.
    */
   async function loadSchema(name) {
-    schemas ??= fetch('/openapi.json?lang=' + (en ? 'en' : 'ru'))
+    schemas ??= fetch('/openapi.json?lang=' + encodeURIComponent(document.documentElement.lang))
       .then(response => {
         if (!response.ok) throw new Error();
         return response.json();

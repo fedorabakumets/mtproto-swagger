@@ -3,10 +3,11 @@
 import argparse
 import json
 import os
+from functools import lru_cache
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from profile_adapter import ProfileAdapterError, get_full_user
 from tl_catalog import build_spec
@@ -93,9 +94,13 @@ class SwaggerHandler(BaseHTTPRequestHandler):
         if not self.allowed_host():
             return self.error(HTTPStatus.FORBIDDEN, "Используйте локальный адрес сервера.")
         path = urlsplit(self.path).path
-        if path == "/openapi.json":
-            language = "en" if urlsplit(self.path).query == "lang=en" else "ru"
-            return self.respond(HTTPStatus.OK, self.server.specs[language])
+        if path in ("/openapi.json", "/locale.json"):
+            requested = parse_qs(urlsplit(self.path).query).get("lang", ["ru"])[0]
+            language = requested if requested in self.server.languages else "ru"
+            if path == "/openapi.json":
+                return self.respond(HTTPStatus.OK, self.server.spec_for(language))
+            locale = ROOT / "locales" / f"{language}-ui.json"
+            return self.respond(HTTPStatus.OK, locale.read_bytes() if locale.is_file() else b"{}")
         asset = ASSETS.get(path)
         if not asset:
             return self.error(HTTPStatus.NOT_FOUND, "Страница не найдена.")
@@ -165,7 +170,15 @@ def create_server(port=8766, public_host=None):
     server = ThreadingHTTPServer(("0.0.0.0" if public_host is not None else "127.0.0.1", port), SwaggerHandler)
     server.public_host = public_host.lower() if public_host is not None else None
     server.swagger_password = password
-    server.specs = {language: encode(localized_spec(spec, ROOT, language)) for language in ("ru", "en")}
+    manifest = ROOT / "locales" / "languages.json"
+    server.languages = json.loads(manifest.read_text(encoding="utf-8")) if manifest.is_file() else {"ru", "en"}
+
+    @lru_cache(maxsize=4)
+    def spec_for(language):
+        """Кэширует недавно открытые языки без загрузки всех схем при запуске."""
+        return encode(localized_spec(spec, ROOT, language))
+
+    server.spec_for = spec_for
     return server
 
 

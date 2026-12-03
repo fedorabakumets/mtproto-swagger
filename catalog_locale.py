@@ -4,8 +4,14 @@ import json
 
 def localized_spec(spec, root, language):
     """Переводит видимый текст и сохраняет ссылки между операциями и категориями."""
-    path = root / f"translations-{language}.json"
+    english = language != "ru"
+    path = root / ("translations-en.json" if english else "translations-ru.json")
     translations = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    ui_path = root / "locales" / f"{language}-ui.json"
+    ui = json.loads(ui_path.read_text(encoding="utf-8")) if ui_path.is_file() else {}
+    glossary = root / "locales" / f"{language}.json"
+    if glossary.is_file():
+        translations.update(json.loads(glossary.read_text(encoding="utf-8")))
     labels = {tag["name"]: translations.get(tag["name"], tag["name"]) for tag in spec["tags"]}
 
     def visit(value):
@@ -27,34 +33,33 @@ def localized_spec(spec, root, language):
     localized = visit(spec)
     for route in localized["paths"].values():
         operation = route["post"]
-        _append_telegram_docs(operation, language)
+        _append_telegram_docs(operation, english, ui)
         body = operation.get("requestBody")
         if body:
-            body["description"] = _body_field_table(body, language)
+            body["description"] = _body_field_table(body, english, ui)
     localized["x-tag-labels"] = labels
     return localized
 
 
-def _body_field_table(body, language):
+def _body_field_table(body, english, ui):
     """Формирует таблицу Swagger из схемы полей JSON."""
     schema = body["content"]["application/json"]["schema"]
     required = set(schema.get("required", []))
-    english = language == "en"
     headers = ("Name", "Type", "Required", "Description") if english else (
         "Имя", "Тип", "Обязательное", "Описание",
     )
-    lines = ["| " + " | ".join(headers) + " |", "| --- | --- | --- | --- |"]
+    lines = ["| " + " | ".join(ui.get(label, label) for label in headers) + " |", "| --- | --- | --- | --- |"]
     for name, field in schema["properties"].items():
         kind = field.get("x-tl-type", field["type"])
         presence = ("Yes" if english else "Да") if name in required else ("No" if english else "Нет")
+        presence = ui.get(presence, presence)
         description = " ".join(field.get("description", "").splitlines()).replace("|", r"\|")
         lines.append(f"| `{name}` | `{kind}` | {presence} | {description} |")
     return "\n".join(lines)
 
 
-def _append_telegram_docs(operation, language):
+def _append_telegram_docs(operation, english, ui):
     """Добавляет аудиторию и ссылки из структурированных данных Telegram."""
-    english = language == "en"
     audience = {
         "user": ("Telegram users only.", "Только пользователи Telegram."),
         "bot": ("Telegram bots only.", "Только боты Telegram."),
@@ -62,10 +67,11 @@ def _append_telegram_docs(operation, language):
     }.get(operation.get("x-telegram-audience"))
     if audience:
         title = "Who can call this method" if english else "Кто может вызвать метод"
-        operation["description"] += f"\n\n**{title}** · {audience[0 if english else 1]}"
+        description = audience[0 if english else 1]
+        operation["description"] += f"\n\n**{ui.get(title, title)}** · {ui.get(description, description)}"
     links = operation.get("x-telegram-related", [])
     if links:
         heading = "Related documentation" if english else "Связанная документация"
-        operation["description"] += f"\n\n**{heading}**\n\n" + "\n".join(
-            f"- [{title}]({url})" for title, url in links
+        operation["description"] += f"\n\n**{ui.get(heading, heading)}**\n\n" + "\n".join(
+            f"- [{ui.get(title, title)}]({url})" for title, url in links
         )

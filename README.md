@@ -1,8 +1,8 @@
 # Telegram MTProto Swagger
 
-**Русский** · [English](README.en.md)
+[English](README.en.md) · [简体中文](README.zh-CN.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · **Русский** · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Naijá](README.pcm.md) · [مصري](README.arz.md)
 
-Интерактивный Swagger-справочник **клиентского API Telegram (MTProto)**. В каталоге 783 метода слоя TL 225, поиск по методам, описания параметров, схемы ответа и RPC-ошибки. Интерфейс доступен на русском и английском.
+Интерактивный Swagger-справочник **клиентского API Telegram (MTProto)**. В каталоге 783 метода слоя TL 225, поиск по методам, описания параметров, схемы ответа и RPC-ошибки.
 
 [Открыть Swagger](https://mtproto-swagger-test-production.up.railway.app/) · [OpenAPI JSON](https://mtproto-swagger-test-production.up.railway.app/openapi.json) · [Сообщить об ошибке](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
 
