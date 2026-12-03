@@ -1,0 +1,318 @@
+/** @fileoverview Диалог подтверждения вызовов MTProto со своей сессией. */
+(() => {
+  const en = document.documentElement.lang === 'en';
+  const base = document.getElementById('session-dialog');
+  let credentials;
+
+  /**
+   * Создаёт отдельный диалог на основе общей формы сессии.
+   * @param prefix - Префикс идентификаторов элементов.
+   * @returns Диалог с настроенными подписями.
+   */
+  function createDialog(prefix) {
+    const modal = base.cloneNode(true);
+    for (const element of modal.querySelectorAll('[id]')) element.id = prefix + '-' + element.id;
+    modal.id = prefix + '-dialog';
+    modal.setAttribute('aria-labelledby', prefix + '-session-title');
+    modal.className = 'local-forward-dialog';
+    document.body.append(modal);
+    return modal;
+  }
+
+  const authDialog = createDialog('authorize');
+  const authForm = authDialog.querySelector('form');
+  const authStatus = authDialog.querySelector('[role=status]');
+  const authorize = document.createElement('button');
+  authorize.type = 'button';
+  authorize.className = 'local-authorize';
+  const actions = document.createElement('div');
+  actions.className = 'local-authorize-actions';
+  actions.append(authorize);
+  document.getElementById('swagger-status').before(actions);
+  authDialog.querySelector('h2').textContent = en ? 'Server variables' : 'Переменные сервера';
+  authDialog.querySelector('p').textContent = en
+    ? 'Credentials stay in this tab until reload or disconnect. They are sent to the server only when you confirm a call.'
+    : 'Ключи остаются в памяти вкладки до обновления или отключения. Сервер получает их только при подтверждённом вызове.';
+  authForm.querySelector('[type=submit]').textContent = 'Authorize';
+  const closeAuth = authForm.querySelector('[type=button]');
+  closeAuth.textContent = en ? 'Close' : 'Закрыть';
+  closeAuth.addEventListener('click', () => authDialog.close());
+
+  const disconnect = document.createElement('button');
+  disconnect.type = 'button';
+  disconnect.textContent = en ? 'Disconnect' : 'Отключить';
+  closeAuth.after(disconnect);
+
+  /** Обновляет индикатор наличия ключей в памяти вкладки. */
+  function updateAuth() {
+    authorize.textContent = credentials
+      ? (en ? '🔑 Session connected' : '🔑 Сессия подключена')
+      : '🔑 Authorize';
+    disconnect.hidden = !credentials;
+  }
+  updateAuth();
+  authorize.addEventListener('click', () => {
+    authDialog.showModal();
+  });
+  authDialog.addEventListener('close', () => {
+    authForm.reset();
+    authStatus.textContent = '';
+  });
+  authForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(authForm));
+    for (const name of Object.keys(values)) values[name] = values[name].trim();
+    if (!/^[1-9][0-9]{0,9}$/.test(values.api_id) || Number(values.api_id) > 2147483647
+        || !/^[a-f0-9]{32}$/i.test(values.api_hash)
+        || !/^1(?:[A-Za-z0-9_-]{351}|[A-Za-z0-9_-]{367})=$/.test(values.session)) {
+      authStatus.textContent = en ? 'Check API ID, API hash and StringSession.' : 'Проверьте API ID, API hash и StringSession.';
+      return;
+    }
+    credentials = values;
+    updateAuth();
+    authDialog.close();
+  });
+  disconnect.addEventListener('click', () => {
+    credentials = undefined;
+    updateAuth();
+    authDialog.close();
+  });
+  window.addEventListener('pagehide', () => {
+    credentials = undefined;
+    authForm.reset();
+    updateAuth();
+  });
+
+  const dialog = createDialog('forward');
+  const form = dialog.querySelector('form');
+  const submit = form.querySelector('[type=submit]');
+  const back = form.querySelector('[type=button]');
+  const result = form.querySelector('[role=status]');
+  const dialogTitle = dialog.querySelector('h2');
+  dialog.querySelector('p').remove();
+  for (const field of form.querySelectorAll('input')) field.closest('label').remove();
+  const fieldList = document.createElement('div');
+  fieldList.className = 'local-method-fields';
+  form.insertBefore(fieldList, submit.parentElement);
+  let fields = [];
+  let schemas;
+
+  /**
+   * Загружает схему аргументов выбранной операции.
+   * @param name - Идентификатор метода TL.
+   * @returns Схема тела запроса.
+   */
+  async function loadSchema(name) {
+    schemas ??= fetch('/openapi.json?lang=' + (en ? 'en' : 'ru'))
+      .then(response => {
+        if (!response.ok) throw new Error();
+        return response.json();
+      })
+      .catch(error => { schemas = undefined; throw error; });
+    const spec = await schemas;
+    const operation = Object.values(spec.paths).find(path => path.post?.operationId === name)?.post;
+    if (!operation) throw new Error();
+    return operation['x-tl-request-schema'] ?? operation.requestBody?.content?.['application/json']?.schema ?? {};
+  }
+
+  /**
+   * Создаёт отдельные поля ввода на основе схемы метода.
+   * @param schema - Схема JSON запроса.
+   */
+  function renderFields(schema) {
+    const required = new Set(schema.required ?? []);
+    const rows = Object.entries(schema.properties ?? {});
+    fieldList.replaceChildren();
+    fields = rows.map(([name, property]) => {
+      const row = document.createElement('label');
+      const heading = document.createElement('span');
+      const kind = property['x-tl-type'] ?? property.type;
+      heading.textContent = name + (required.has(name) ? ' *' : '') + ' · ' + kind;
+      row.append(heading);
+      if (property.description) {
+        const description = document.createElement('small');
+        description.textContent = property.description.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+        row.append(description);
+      }
+      const complex = ['array', 'object'].includes(property.type);
+      const control = document.createElement(property.type === 'boolean' ? 'select' : complex || name === 'message' ? 'textarea' : 'input');
+      control.name = name;
+      if (property.type === 'boolean') {
+        control.add(new Option(en ? 'Select' : 'Выберите', ''));
+        control.add(new Option('true', 'true'));
+        if (kind !== 'true') control.add(new Option('false', 'false'));
+        if (!required.has(name)) control.options[0].text = en ? 'Omit' : 'Не передавать';
+      } else {
+        control.placeholder = complex ? (property.type === 'array' ? '[…]' : '{"_": "…"}') : name;
+        if (control.tagName === 'TEXTAREA') control.rows = 2;
+        if (['integer', 'number'].includes(property.type)) control.inputMode = 'decimal';
+      }
+      control.required = required.has(name) && kind !== 'string';
+      row.append(control);
+      const item = document.createElement('div');
+      item.append(row);
+      let empty;
+      if (kind === 'string' && !required.has(name)) {
+        const toggle = document.createElement('label');
+        toggle.className = 'local-empty-string';
+        empty = document.createElement('input');
+        empty.type = 'checkbox';
+        toggle.append(empty, en ? 'Send an empty string' : 'Передать пустую строку');
+        item.append(toggle);
+      }
+      fieldList.append(item);
+      return { control, empty, kind, property };
+    });
+    if (!rows.length) fieldList.textContent = en ? 'This method takes no arguments.' : 'У метода нет аргументов.';
+  }
+
+  /**
+   * Собирает аргументы с сохранением точности значений TL long.
+   * @returns Объект для предпросмотра запроса.
+   */
+  function readFields() {
+    const values = [];
+    for (const { control, empty, kind, property } of fields) {
+      const raw = control.value;
+      if (raw === '' && !control.required && !empty?.checked && kind === 'string') {
+        if (empty) continue;
+      } else if (raw === '' && !control.required) continue;
+      const parse = ['boolean', 'integer', 'number', 'array', 'object'].includes(property.type);
+      try {
+        const value = kind === 'string' && empty?.checked ? '' : parse ? JSON.parse(raw) : raw;
+        if (property.type === 'integer' && !Number.isInteger(value)) throw new Error();
+        if (property.type === 'number' && !Number.isFinite(value)) throw new Error();
+        if (property.type === 'array' && !Array.isArray(value)) throw new Error();
+        if (property.type === 'object' && (!value || Array.isArray(value) || typeof value !== 'object')) throw new Error();
+        values.push([control.name, value]);
+      } catch {
+        throw new Error((en ? 'Check the value of ' : 'Проверьте значение поля ') + control.name + '.');
+      }
+    }
+    return Object.fromEntries(values);
+  }
+  let method;
+  let pending;
+  let sending = false;
+
+  /** Возвращает форму к вводу без сохранения секретов. */
+  function clear() {
+    pending = undefined;
+    fieldList.inert = false;
+    form.reset();
+    submit.disabled = false;
+    submit.textContent = en ? 'Preview' : 'Предпросмотр';
+    back.textContent = en ? 'Close' : 'Закрыть';
+    result.textContent = '';
+  }
+  clear();
+  back.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('cancel', event => { if (sending) event.preventDefault(); });
+  dialog.addEventListener('close', clear);
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (sending) return;
+    if (!pending) {
+      try {
+        const request = readFields();
+        pending = request;
+        fieldList.inert = true;
+        const forwarding = method === 'messages.forwardMessages' && Array.isArray(request.id);
+        const preview = forwarding
+          ? (en ? 'Messages ' : 'Сообщения ') + request.id.join(', ') + ' · ' +
+            JSON.stringify(request.from_peer) + ' → ' + JSON.stringify(request.to_peer)
+          : JSON.stringify(request, null, 2);
+        result.textContent = method + '\n' + preview;
+        submit.textContent = forwarding
+          ? (en ? 'Confirm and forward' : 'Подтвердить и переслать')
+          : (en ? 'Confirm and run' : 'Подтвердить и выполнить');
+      } catch (error) {
+        result.textContent = error.message;
+      }
+      return;
+    }
+    if (!credentials) {
+      dialog.close();
+      authDialog.showModal();
+      return;
+    }
+    const body = JSON.stringify({ ...credentials, method, request: pending, confirmed: true });
+    clear();
+    sending = true;
+    submit.disabled = back.disabled = true;
+    result.textContent = en ? 'Running…' : 'Выполняем…';
+    try {
+      const response = await fetch('/api/method/call', {
+        method: 'POST', credentials: 'omit',
+        headers: { 'Content-Type': 'application/json' }, body,
+      });
+      const data = await response.json();
+      result.textContent = response.ok
+        ? JSON.stringify(data.result, null, 2)
+        : data.error;
+    } catch {
+      result.textContent = en ? 'Could not read the result. Check whether the action took effect before retrying.' : 'Ответ недоступен. Перед повтором проверь, выполнилось ли действие.';
+    } finally {
+      sending = false;
+      submit.disabled = back.disabled = false;
+    }
+  });
+
+  const root = document.getElementById('swagger-ui');
+  new MutationObserver(() => {
+    for (const summary of root.querySelectorAll('.opblock-summary:not(:has(> .local-method-authorize))')) {
+      const key = document.createElement('button');
+      key.type = 'button';
+      key.className = 'local-method-authorize';
+      key.textContent = '🔑';
+      key.title = en ? 'Authorize Telegram session' : 'Подключить сессию Telegram';
+      key.setAttribute('aria-label', key.title);
+      key.addEventListener('click', event => {
+        event.stopPropagation();
+        authDialog.showModal();
+      });
+      const expand = summary.querySelector(':scope > .opblock-control-arrow');
+      if (expand) expand.before(key);
+      else summary.append(key);
+    }
+    for (const body of root.querySelectorAll('.opblock-body:not(:has(.local-forward-open))')) {
+      const operation = body.closest('.opblock');
+      const link = operation?.querySelector('.opblock-summary-path a');
+      if (!link) continue;
+      const name = decodeURIComponent(link.hash.split('/').pop());
+      if (!/^[A-Za-z][A-Za-z0-9_.]*$/.test(name)) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn local-forward-open';
+      button.textContent = name === 'users.getFullUser'
+        ? (en ? 'Try with session' : 'Попробовать с сессией')
+        : (en ? 'Try it out' : 'Попробовать');
+      button.addEventListener('click', async () => {
+        if (!credentials) {
+          authDialog.showModal();
+          return;
+        }
+        method = name;
+        dialogTitle.textContent = name;
+        fieldList.replaceChildren();
+        clear();
+        dialog.showModal();
+        submit.disabled = true;
+        result.textContent = en ? 'Loading fields…' : 'Загружаем поля…';
+        try {
+          const schema = await loadSchema(name);
+          if (!dialog.open || method !== name) return;
+          renderFields(schema);
+          result.textContent = '';
+          submit.disabled = false;
+        } catch {
+          if (dialog.open && method === name) result.textContent = en ? 'Could not load fields.' : 'Не удалось загрузить поля.';
+        }
+      });
+      const header = body.querySelector('.opblock-section-request-body > .opblock-section-header');
+      if (header) header.append(button);
+      else body.prepend(button);
+    }
+  }).observe(root, { childList: true, subtree: true });
+})();

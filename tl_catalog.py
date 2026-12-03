@@ -201,6 +201,7 @@ def _interactive_get_full_user(operation: dict[str, Any]) -> dict[str, Any]:
             "Введите @username, числовой ID, который знает сессия, или me для своего аккаунта."
         ),
         "x-catalog-only": False,
+        "x-tl-request-schema": operation["requestBody"]["content"]["application/json"]["schema"],
         "requestBody": _request_body({"user": {
             "type": "string", "maxLength": 40, "minLength": 1, "example": "me",
             "description": "Имя пользователя, известный сессии числовой ID или me.",

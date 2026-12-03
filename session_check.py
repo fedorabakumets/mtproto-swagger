@@ -13,7 +13,7 @@ _NETWORKS = tuple(map(ip_network, (
 )))
 
 
-async def _check(api_id, api_hash, value):
+async def _check(api_id, api_hash, value, operation):
     """Проверяет адрес из сессии перед подключением и читает текущий аккаунт."""
     try:
         from telethon import TelegramClient, errors
@@ -35,11 +35,7 @@ async def _check(api_id, api_hash, value):
     )
     try:
         await client.connect()
-        account = await client.get_me()
-        if account is None:
-            raise ProfileAdapterError(422, "Telegram session is no longer authorized.")
-        return {"id": str(account.id), "first_name": account.first_name,
-                "last_name": account.last_name, "username": account.username}
+        return await operation(client)
     except errors.AuthKeyDuplicatedError:
         raise ProfileAdapterError(422, "Telegram rejected a session used on multiple connections.") from None
     except errors.UnauthorizedError:
@@ -50,7 +46,16 @@ async def _check(api_id, api_hash, value):
         await client.disconnect()
 
 
-def check_session(payload):
+async def _read_account(client):
+    """Читает профиль текущего аккаунта."""
+    account = await client.get_me()
+    if account is None:
+        raise ProfileAdapterError(422, "Telegram session is no longer authorized.")
+    return {"id": str(account.id), "first_name": account.first_name,
+            "last_name": account.last_name, "username": account.username}
+
+
+def check_session(payload, operation=_read_account):
     """Проверяет входные значения и ограничивает число параллельных вызовов."""
     values = [payload.get(name) for name in ("api_id", "api_hash", "session")] if isinstance(payload, dict) else []
     patterns = (r"[1-9][0-9]{0,9}", r"[a-fA-F0-9]{32}", r"1(?:[A-Za-z0-9_-]{351}|[A-Za-z0-9_-]{367})=")
@@ -60,7 +65,7 @@ def check_session(payload):
     if not _SLOTS.acquire(blocking=False):
         raise ProfileAdapterError(429, "Too many checks. Try again shortly.")
     try:
-        return asyncio.run(asyncio.wait_for(_check(int(values[0]), values[1], values[2]), timeout=12))
+        return asyncio.run(asyncio.wait_for(_check(int(values[0]), values[1], values[2], operation), timeout=12))
     except TimeoutError:
         raise ProfileAdapterError(504, "Telegram did not respond in time.") from None
     finally:

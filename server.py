@@ -11,6 +11,8 @@ from urllib.parse import urlsplit
 from profile_adapter import ProfileAdapterError, get_full_user
 from tl_catalog import build_spec
 from catalog_locale import localized_spec
+from method_adapter import call_method
+from forward_adapter import forward_messages
 from session_check import check_session
 from web_access import has_swagger_access
 
@@ -20,6 +22,7 @@ LIMIT = 4096
 ASSETS = {
     "/": ("web/index.html", "text/html; charset=utf-8"),
     "/styles.css": ("web/styles.css", "text/css; charset=utf-8"),
+    "/forward-local.js": ("web/forward-local.js", "text/javascript; charset=utf-8"),
     "/session-check.js": ("web/session-check.js", "text/javascript; charset=utf-8"),
     "/app.js": ("web/app.js", "text/javascript; charset=utf-8"),
     "/vendor/swagger-ui.css": ("vendor/swagger-ui.css", "text/css; charset=utf-8"),
@@ -111,9 +114,12 @@ class SwaggerHandler(BaseHTTPRequestHandler):
         if origin is not None and origin.lower() != f"{scheme}://{self.headers.get('Host', '').lower()}":
             return self.error(HTTPStatus.FORBIDDEN, "Тестовый вызов доступен только из локального интерфейса.")
         path = urlsplit(self.path).path
-        if path != "/api/session/check" and not self.require_access():
+        session_call = path in ("/api/messages/forward", "/api/method/call")
+        if path == "/api/messages/forward" and self.server.public_host is not None:
+            return self.error(HTTPStatus.NOT_FOUND, "Local operation only.")
+        if path != "/api/session/check" and not session_call and not self.require_access():
             return
-        if path not in (TEST_ROUTE, "/api/session/check"):
+        if path not in (TEST_ROUTE, "/api/session/check") and not session_call:
             return self.error(HTTPStatus.NOT_FOUND, "Эта операция доступна только в справочнике.")
         if self.headers.get_content_type() != "application/json":
             return self.error(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "Передайте тело в формате JSON.")
@@ -121,15 +127,17 @@ class SwaggerHandler(BaseHTTPRequestHandler):
             size = int(self.headers.get("Content-Length", ""))
         except ValueError:
             return self.error(HTTPStatus.LENGTH_REQUIRED, "Нужно указать размер тела запроса.")
-        if not 0 < size <= LIMIT:
-            return self.error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "Размер JSON должен быть от 1 до 4096 байт.")
+        if not 0 < size <= (65536 if session_call else LIMIT):
+            limit = 65536 if session_call else LIMIT
+            return self.error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, f"Размер JSON должен быть от 1 до {limit} байт.")
         try:
             payload = json.loads(self.rfile.read(size))
         except (ValueError, RecursionError):
             return self.error(HTTPStatus.BAD_REQUEST, "Тело запроса должно содержать корректный JSON.")
-        if path == "/api/session/check":
+        if path == "/api/session/check" or session_call:
             try:
-                return self.respond(HTTPStatus.OK, encode(check_session(payload)))
+                handler = {"/api/messages/forward": forward_messages, "/api/method/call": call_method}.get(path, check_session)
+                return self.respond(HTTPStatus.OK, encode(handler(payload)))
             except ProfileAdapterError as error:
                 return self.error(error.status, str(error))
             except Exception:
