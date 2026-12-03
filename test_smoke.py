@@ -115,6 +115,13 @@ class LocalHttpTests(unittest.TestCase):
         http_status, _ = self.request("POST", "/catalog/messages.sendMessage", "{}")
         self.assertEqual(http_status, 404)
 
+    def test_session_checker_accepts_only_same_origin_and_valid_credentials(self) -> None:
+        """Проверяет публичный маршрут без отправки данных в Telegram."""
+        status, _ = self.request("POST", "/api/session/check", "{}")
+        self.assertEqual(status, 400)
+        status, _ = self.request("POST", "/api/session/check", "{}", Origin="https://example.invalid")
+        self.assertEqual(status, 403)
+
     def test_rejects_bad_json_and_cross_origin(self) -> None:
         """Проверяет ошибки для некорректного тела и чужого источника."""
         status, _ = self.request("POST", PROFILE_PATH, "{")

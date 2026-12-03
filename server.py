@@ -1,4 +1,4 @@
-"""Локальный HTTP-сервер справочника MTProto и одного учебного вызова."""
+"""@fileoverview HTTP-сервер справочника MTProto и проверок Telegram."""
 
 import argparse
 import json
@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from profile_adapter import ProfileAdapterError, get_full_user
 from tl_catalog import build_spec
 from catalog_locale import localized_spec
+from session_check import check_session
 from web_access import has_swagger_access
 
 
@@ -19,6 +20,7 @@ LIMIT = 4096
 ASSETS = {
     "/": ("web/index.html", "text/html; charset=utf-8"),
     "/styles.css": ("web/styles.css", "text/css; charset=utf-8"),
+    "/session-check.js": ("web/session-check.js", "text/javascript; charset=utf-8"),
     "/app.js": ("web/app.js", "text/javascript; charset=utf-8"),
     "/vendor/swagger-ui.css": ("vendor/swagger-ui.css", "text/css; charset=utf-8"),
     "/vendor/swagger-ui-bundle.js": ("vendor/swagger-ui-bundle.js", "text/javascript; charset=utf-8"),
@@ -108,9 +110,10 @@ class SwaggerHandler(BaseHTTPRequestHandler):
         scheme = "https" if self.server.public_host is not None else "http"
         if origin is not None and origin.lower() != f"{scheme}://{self.headers.get('Host', '').lower()}":
             return self.error(HTTPStatus.FORBIDDEN, "Тестовый вызов доступен только из локального интерфейса.")
-        if not self.require_access():
+        path = urlsplit(self.path).path
+        if path != "/api/session/check" and not self.require_access():
             return
-        if urlsplit(self.path).path != TEST_ROUTE:
+        if path not in (TEST_ROUTE, "/api/session/check"):
             return self.error(HTTPStatus.NOT_FOUND, "Эта операция доступна только в справочнике.")
         if self.headers.get_content_type() != "application/json":
             return self.error(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "Передайте тело в формате JSON.")
@@ -124,6 +127,13 @@ class SwaggerHandler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(size))
         except (ValueError, RecursionError):
             return self.error(HTTPStatus.BAD_REQUEST, "Тело запроса должно содержать корректный JSON.")
+        if path == "/api/session/check":
+            try:
+                return self.respond(HTTPStatus.OK, encode(check_session(payload)))
+            except ProfileAdapterError as error:
+                return self.error(error.status, str(error))
+            except Exception:
+                return self.error(HTTPStatus.BAD_GATEWAY, "Telegram session check failed.")
         user = payload.get("user") if isinstance(payload, dict) else None
         if not isinstance(user, str) or not 1 <= len(user.strip()) <= 64:
             return self.error(HTTPStatus.BAD_REQUEST, "Укажите имя пользователя или числовой ID в поле user.")

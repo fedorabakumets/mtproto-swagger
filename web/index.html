@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/styles.css">
   <script src="/vendor/swagger-ui-bundle.js" defer></script>
   <script src="/app.js" defer></script>
+  <script src="/session-check.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#swagger-ui">Перейти к списку методов</a>
@@ -19,6 +20,7 @@
       <nav aria-label="Источники документации">
         <a id="openapi-link" href="/openapi.json">OpenAPI JSON</a>
         <a id="official-link" href="https://core.telegram.org/methods" target="_blank" rel="noopener noreferrer">Документация Telegram ↗</a>
+        <button id="session-open" class="session-open" type="button">Проверить свою сессию</button>
       </nav>
       <div class="language-switch" role="group" aria-label="Язык / Language">
         <button type="button" lang="ru" data-language="ru" aria-pressed="true">Русский</button>
@@ -38,5 +40,19 @@
     <p id="swagger-status" class="load-status" role="status">Загружаем каталог методов…</p>
     <div id="swagger-ui" aria-label="Справочник MTProto" tabindex="-1"></div>
   </main>
+  <dialog id="session-dialog" aria-labelledby="session-title">
+    <form id="session-form" method="dialog" autocomplete="off">
+      <h2 id="session-title">Проверить свою сессию</h2>
+      <p id="session-note">Сервер использует ключи для одного запроса к Telegram. Используйте отдельную сессию и отключите её в других приложениях перед проверкой.</p>
+      <label>API ID <input name="api_id" inputmode="numeric" maxlength="10" required></label>
+      <label>API hash <input name="api_hash" type="password" maxlength="32" required></label>
+      <label>Telethon StringSession <input name="session" type="password" maxlength="370" required></label>
+      <div class="session-actions">
+        <button id="session-submit" type="submit">Проверить</button>
+        <button id="session-close" type="button">Закрыть</button>
+      </div>
+      <p id="session-result" role="status"></p>
+    </form>
+  </dialog>
 </body>
 </html>

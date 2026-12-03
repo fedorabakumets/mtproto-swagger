@@ -127,3 +127,14 @@ h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spa
   border-bottom: 1px solid var(--border);
   vertical-align: top;
 }
+
+/* Диалог проверки сессии использует отступы и цвета справочника. */
+.session-open { padding: 0; border: 0; background: none; color: var(--blue); cursor: pointer; }
+#session-dialog { width: min(440px, calc(100% - 32px)); padding: 24px; border: 1px solid var(--border); border-radius: 12px; color: var(--ink); }
+#session-dialog::backdrop { background: rgb(19 37 64 / 35%); }
+#session-dialog h2 { margin: 0; }
+#session-dialog label { display: grid; gap: 4px; margin-block: 12px; }
+#session-dialog input { width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px; }
+.session-actions { display: flex; gap: 12px; }
+.session-actions button { padding: 7px 12px; cursor: pointer; }
+#session-result:empty { display: none; }
