@@ -97,6 +97,9 @@
       ? (en ? '🔑 Session connected' : '🔑 Сессия подключена')
       : '🔑 Authorize';
     disconnect.hidden = !credentials;
+    for (const lock of document.querySelectorAll('.local-method-authorize.authorization__btn')) {
+      updateMethodLock(lock);
+    }
   }
   updateAuth();
   authorize.addEventListener('click', () => {
@@ -171,11 +174,11 @@
    * Создаёт отдельные поля ввода на основе схемы метода.
    * @param schema - Схема JSON запроса.
    */
-  function renderFields(schema) {
+  function renderFields(schema, list = fieldList, operationName = method) {
     const required = new Set(schema.required ?? []);
     const rows = Object.entries(schema.properties ?? {});
-    fieldList.replaceChildren();
-    fields = rows.map(([name, property]) => {
+    list.replaceChildren();
+    const rendered = rows.map(([name, property]) => {
       const row = document.createElement('label');
       const heading = document.createElement('span');
       const kind = property['x-tl-type'] ?? property.type;
@@ -187,7 +190,7 @@
         row.append(description);
       }
       // Браузерный вызов профиля принимает короткое имя собственного аккаунта.
-      const selfProfile = direct && method === 'users.getFullUser' && name === 'id';
+      const selfProfile = direct && operationName === 'users.getFullUser' && name === 'id';
       if (selfProfile) {
         const hint = document.createElement('small');
         hint.textContent = en ? 'Enter me for your own profile, or paste the JSON example from this method.'
@@ -221,19 +224,20 @@
         toggle.append(empty, en ? 'Send an empty string' : 'Передать пустую строку');
         item.append(toggle);
       }
-      fieldList.append(item);
+      list.append(item);
       return { control, empty, kind, property, selfProfile };
     });
-    if (!rows.length) fieldList.textContent = en ? 'This method takes no arguments.' : 'У метода нет аргументов.';
+    if (!rows.length) list.textContent = en ? 'This method takes no arguments.' : 'У метода нет аргументов.';
+    return rendered;
   }
 
   /**
    * Собирает аргументы с сохранением точности значений TL long.
    * @returns Объект для предпросмотра запроса.
    */
-  function readFields() {
+  function readFields(inputs = fields) {
     const values = [];
-    for (const { control, empty, kind, property, selfProfile } of fields) {
+    for (const { control, empty, kind, property, selfProfile } of inputs) {
       const raw = control.value;
       if (raw === '' && !control.required && !empty?.checked && kind === 'string') {
         if (empty) continue;
@@ -470,7 +474,7 @@
     try {
       const schema = await loadSchema(name);
       if (!dialog.open || method !== name) return;
-      renderFields(schema);
+      fields = renderFields(schema);
       result.textContent = '';
       submit.disabled = false;
     } catch (error) {
@@ -490,11 +494,14 @@
       authDialog.showModal();
       return;
     }
-    const body = operation.querySelector('.opblock-section-request-body textarea');
+    const body = operation.querySelector('.opblock-section-request-body textarea.body-param__text');
     operation.querySelector('.mtproto-input-error')?.remove();
     try {
       const schema = await loadSchema(name);
-      const request = body ? JSON.parse(body.value) : {};
+      const inline = body && inlineEditors.get(body);
+      if (inline && !inline.inputs && !inline.panel.hasAttribute('data-json')) throw new Error(en ? 'Fields are loading.' : 'Поля загружаются.');
+      const request = inline && !inline.panel.hasAttribute('data-json')
+        ? readFields(inline.inputs) : body ? JSON.parse(body.value) : {};
       if (!request || typeof request !== 'object' || Array.isArray(request)) {
         throw new Error(en ? 'Enter a JSON object.' : 'Введите объект JSON.');
       }
@@ -523,6 +530,64 @@
     }
   }
 
+  const inlineEditors = new WeakMap();
+
+  /**
+   * Встраивает отдельные поля перед редактором Swagger и сохраняет режим JSON.
+   * @param editor - Штатное поле тела запроса.
+   */
+  async function mountInlineFields(editor) {
+    const operation = editor.closest('.opblock');
+    const link = operation?.querySelector('.opblock-summary-path a');
+    if (!link || inlineEditors.has(editor)) return;
+    const name = decodeURIComponent(link.hash.split('/').pop());
+    const panel = document.createElement('div');
+    panel.className = 'mtproto-inline-fields';
+    const list = document.createElement('div');
+    list.className = 'local-method-fields';
+    list.textContent = en ? 'Loading fields…' : 'Загружаем поля…';
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'btn';
+    toggle.textContent = en ? 'Edit JSON' : 'Редактировать JSON';
+    toggle.disabled = true;
+    panel.append(list, toggle);
+    const entry = { panel, inputs: undefined };
+    inlineEditors.set(editor, entry);
+    editor.before(panel);
+    try {
+      const schema = await loadSchema(name);
+      if (!editor.isConnected) return;
+      entry.inputs = renderFields(schema, list, name);
+      toggle.disabled = false;
+      toggle.addEventListener('click', () => {
+        const json = panel.toggleAttribute('data-json');
+        list.hidden = json;
+        toggle.textContent = json
+          ? (en ? 'Use separate fields' : 'Заполнить отдельные поля')
+          : (en ? 'Edit JSON' : 'Редактировать JSON');
+      });
+    } catch {
+      panel.setAttribute('data-json', '');
+      panel.hidden = true;
+    }
+  }
+
+  /**
+   * Обновляет иконку Swagger в карточке в зависимости от общей сессии.
+   * @param button - Кнопка авторизации метода.
+   */
+  function updateMethodLock(button) {
+    const symbol = credentials ? 'locked' : 'unlocked';
+    const icon = button.querySelector('svg');
+    icon.setAttribute('class', symbol);
+    icon.querySelector('use').setAttribute('href', '#' + symbol);
+    button.title = credentials
+      ? (en ? 'Session connected' : 'Сессия подключена')
+      : (en ? 'Authorize Telegram session' : 'Подключить сессию Telegram');
+    button.setAttribute('aria-label', button.title);
+  }
+
   // Штатный Execute открывает подтверждение и не запускает HTTP-запрос Swagger.
   if (direct) {
     root.addEventListener('click', event => {
@@ -544,10 +609,20 @@
     for (const summary of root.querySelectorAll('.opblock-summary:not(:has(> .local-method-authorize))')) {
       const key = document.createElement('button');
       key.type = 'button';
-      key.className = 'local-method-authorize';
-      key.textContent = '🔑';
-      key.title = en ? 'Authorize Telegram session' : 'Подключить сессию Telegram';
-      key.setAttribute('aria-label', key.title);
+      key.className = direct ? 'local-method-authorize authorization__btn' : 'local-method-authorize';
+      if (direct) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', '20');
+        svg.setAttribute('height', '20');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.append(document.createElementNS(svg.namespaceURI, 'use'));
+        key.append(svg);
+        updateMethodLock(key);
+      } else {
+        key.textContent = '🔑';
+        key.title = en ? 'Authorize Telegram session' : 'Подключить сессию Telegram';
+        key.setAttribute('aria-label', key.title);
+      }
       key.addEventListener('click', event => {
         event.stopPropagation();
         authDialog.showModal();
@@ -556,7 +631,16 @@
       if (expand) expand.before(key);
       else summary.append(key);
     }
-    if (direct) return;
+    if (direct) {
+      for (const panel of root.querySelectorAll('.mtproto-inline-fields')) {
+        const editor = panel.nextElementSibling;
+        if (!editor || inlineEditors.get(editor)?.panel !== panel) panel.remove();
+      }
+      for (const editor of root.querySelectorAll('.opblock-section-request-body textarea.body-param__text')) {
+        if (!inlineEditors.has(editor)) void mountInlineFields(editor);
+      }
+      return;
+    }
     for (const body of root.querySelectorAll('.opblock-body:not(:has(.local-forward-open))')) {
       const operation = body.closest('.opblock');
       const link = operation?.querySelector('.opblock-summary-path a');

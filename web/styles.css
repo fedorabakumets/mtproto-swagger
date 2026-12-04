@@ -286,3 +286,11 @@ h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spa
 }
 .swagger-ui .mtproto-live-response .highlight-code > .copy-to-clipboard { grid-column: 2; }
 .swagger-ui .mtproto-live-response .highlight-code > .download-contents { grid-column: 3; }
+
+
+/* Поля аргументов внутри секции тела запроса Swagger. */
+.swagger-ui .mtproto-inline-fields { margin-block: 12px; }
+.swagger-ui .mtproto-inline-fields .local-method-fields { max-height: none; }
+.swagger-ui .mtproto-inline-fields[hidden],
+.swagger-ui .mtproto-inline-fields .local-method-fields[hidden],
+.swagger-ui .mtproto-inline-fields:not([data-json]) + textarea { display: none; }
