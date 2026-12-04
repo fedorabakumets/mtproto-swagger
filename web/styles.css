@@ -118,6 +118,14 @@ h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spa
 .intro-actions button:disabled { opacity: .65; cursor: default; }
 .load-status { margin-block: 0 16px; color: var(--muted); font-size: 14px; line-height: 20px; }
 .load-status[data-error="true"] { color: #962e2e; }
+/* HTML-каталог занимает ту же область, что и список Swagger. */
+#catalog-preview { padding-block-end: 48px; }
+#catalog-preview details { border-block-end: 1px solid var(--border); }
+#catalog-preview summary { padding: 14px 12px; cursor: pointer; font-size: 20px; font-weight: 700; }
+#catalog-preview li { margin-block: 6px; overflow-wrap: anywhere; }
+#catalog-preview li span { color: var(--muted); }
+[data-embedded-method] #catalog-preview { display: none; }
+
 #swagger-ui { padding-bottom: 48px; }
 .swagger-ui { font-family: inherit; color: var(--ink); }
 .swagger-ui .wrapper { max-width: none; padding-inline: 0; }

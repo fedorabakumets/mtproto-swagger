@@ -9,7 +9,7 @@
   const requested = query.get('lang');
   // Статическая страница открывает собственный метод во встроенном Swagger.
   const embeddedMethod = window.mtprotoBrowser ? query.get('embed') : null;
-  const language = Array.from(languageSelect.options).some(option => option.value === requested) ? requested : 'ru';
+  const language = Array.from(languageSelect.options).some(option => option.value === requested) ? requested : document.documentElement.lang;
   const english = language !== 'ru';
   let ui = {};
   const specUrl = '/openapi.json?lang=' + language;
@@ -53,7 +53,14 @@
         const canonical = Object.keys(tagLabels).find(tag => encodeURIComponent(tagLabels[tag]) === category);
         if (canonical) page.hash = '#/' + encodeURIComponent(canonical) + (operation ? '/' + operation : '');
       }
-      page.searchParams.set('lang', languageSelect.value);
+      // Статическая версия открывает HTML выбранного языка до запуска Swagger.
+      if (document.documentElement.hasAttribute('data-static-catalog') && !embeddedMethod) {
+        const file = languageSelect.value === 'ru' ? './' : './index-' + languageSelect.value + '.html';
+        page.pathname = new URL(file, page).pathname;
+        page.searchParams.delete('lang');
+      } else {
+        page.searchParams.set('lang', languageSelect.value);
+      }
       location.assign(page.href);
     });
     if (!english) return;
@@ -267,6 +274,21 @@
     }
   }
 
+  /** Убирает HTML-список только после того, как готова интерактивная область. */
+  function replaceCatalogPreview() {
+    const preview = document.getElementById('catalog-preview');
+    if (!preview) return;
+    const root = document.getElementById('swagger-ui');
+    const observer = new MutationObserver(() => {
+      if (!root.querySelector('.opblock-tag')) return;
+      observer.disconnect();
+      document.querySelector('.skip-link').setAttribute('href', '#swagger-ui');
+      if (preview.contains(document.activeElement)) root.focus({ preventScroll: true });
+      preview.remove();
+    });
+    observer.observe(root, { childList: true, subtree: true });
+  }
+
   /**
    * Загружает схему с локального сервера и подключает поиск и раскрытие методов.
    * @returns Обещание окончания настройки интерфейса.
@@ -297,6 +319,7 @@
       tagLabels = spec['x-tag-labels'] ?? {};
       localizeDeepLink(spec);
       if (!english) localizeSwagger();
+      replaceCatalogPreview();
       const swagger = window.SwaggerUIBundle({
         spec,
         dom_id: '#swagger-ui',

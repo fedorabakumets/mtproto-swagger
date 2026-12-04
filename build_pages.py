@@ -1,13 +1,15 @@
 """@fileoverview Сборка статической версии Swagger для GitHub Pages."""
 from argparse import ArgumentParser
 from hashlib import sha256
+from html import escape
 import json
 import re
 from pathlib import Path
 import shutil
+from urllib.parse import quote
 
 from catalog_locale import localized_spec
-from method_pages import method_pages, reset_method_pages, write_languages, write_sitemap
+from method_pages import BASE_URL, PREVIEW_METHODS, method_pages, reset_method_pages, write_languages, write_sitemap
 from tl_catalog import build_spec
 
 
@@ -49,6 +51,7 @@ def main():
     languages = json.loads((root / "locales/languages.json").read_text(encoding="utf-8"))
     reset_method_pages(target)
     sitemap = []
+    previews = {}
     for language in languages:
         localized = localized_spec(spec, root, language)
         localized["servers"] = [{"url": "."}]
@@ -60,6 +63,7 @@ def main():
         if dictionary.exists():
             ui = json.loads(dictionary.read_text(encoding="utf-8"))
             shutil.copyfile(dictionary, target / f"locale-{language}.json")
+        previews[language] = render_catalog_preview(localized, language, ui, args.full)
         sitemap.extend(method_pages(target, localized, language, languages, ui, args.full))
     write_languages(target, languages)
     if args.full:
@@ -99,6 +103,8 @@ def main():
             )
         if path.name == "index.html":
             source = render_browser_shell(source, spec, layer)
+            write_catalog_homes(target, source, previews)
+            continue
         (target / path.name).write_text(source, encoding="utf-8")
     (target / ".nojekyll").touch()
 
@@ -129,6 +135,45 @@ def render_browser_shell(source, spec, layer):
     source = source.replace('</main>', '  <p><a href="./methods/">Telegram MTProto · HTML</a></p>\n  </main>', 1)
     return re.sub(r'<p>Нажмите «Попробовать», затем .*?</p>',
                   '<p>Перед отправкой проверьте параметры запроса.</p>', source, count=1)
+
+
+def render_catalog_preview(spec, language, ui, full):
+    """Готовит доступные без скрипта группы и ссылки до отрисовки Swagger."""
+    groups = {tag["name"]: [] for tag in spec["tags"]}
+    for route in spec["paths"].values():
+        operation = route["post"]
+        name = operation["operationId"]
+        group = operation["tags"][0]
+        href = (f"./methods/{language}/{name}/" if full or name in PREVIEW_METHODS
+                else f"#/{quote(group, safe='')}/{name}")
+        summary = operation["summary"]
+        caption = f" <span>{escape(summary)}</span>" if summary and summary != name else ""
+        groups[group].append(f'<li><a href="{escape(href)}"><code>{escape(name)}</code></a>{caption}</li>')
+    sections = "\n".join(
+        f"<details><summary>{escape(group)}</summary><ul>{''.join(items)}</ul></details>"
+        for group, items in groups.items() if items
+    )
+    label = "Справочник MTProto" if language == "ru" else ui.get("MTProto reference", "MTProto reference")
+    return f'<section id="catalog-preview" aria-label="{escape(label)}">\n{sections}\n</section>'
+
+
+def write_catalog_homes(target, source, previews):
+    """Записывает языковые HTML-версии с общими ресурсами Swagger."""
+    names = {lang: "index.html" if lang == "ru" else f"index-{lang}.html" for lang in previews}
+    addresses = {lang: BASE_URL if lang == "ru" else BASE_URL + name for lang, name in names.items()}
+    alternate = "\n".join(
+        f'<link rel="alternate" hreflang="{lang}" href="{address}">' for lang, address in addresses.items()
+    )
+    for lang, preview in previews.items():
+        direction = "rtl" if lang in {"ar", "arz", "ur"} else "ltr"
+        html = source.replace('<html lang="ru">', f'<html lang="{lang}" dir="{direction}" data-static-catalog>')
+        metadata = f'<link rel="canonical" href="{addresses[lang]}">\n{alternate}'
+        html = html.replace("</head>", metadata + "\n</head>", 1)
+        html = html.replace('<div id="swagger-ui"', preview + '\n    <div id="swagger-ui"', 1)
+        html = html.replace('href="#swagger-ui"', 'href="#catalog-preview"', 1)
+        if lang != "ru":
+            html = html.replace(f'<option value="{lang}"', f'<option selected value="{lang}"', 1)
+        (target / names[lang]).write_text(html, encoding="utf-8")
 
 
 if __name__ == "__main__":
