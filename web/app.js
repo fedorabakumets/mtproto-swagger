@@ -151,9 +151,10 @@
             const HighlightCode = getComponent('HighlightCode', true);
             const addresses = mtproto.get('addresses').join('\n');
             const rpcCode = mtproto.get('rpcCode');
-            const label = mtproto.get('ok')
-              ? (english ? 'Telegram response' : 'Ответ Telegram')
-              : (english ? 'Telegram call failed' : 'Ошибка вызова Telegram');
+            const label = mtproto.get('localError')
+              ? (english ? 'Swagger error' : 'Ошибка Swagger')
+              : mtproto.get('ok') ? (english ? 'Telegram response' : 'Ответ Telegram')
+                : (english ? 'Telegram call failed' : 'Ошибка вызова Telegram');
 
             return element('div', { className: 'mtproto-live-response', tabIndex: -1 },
               element('h4', null, english ? 'Request' : 'Запрос'),
@@ -267,7 +268,7 @@
       });
       // Записывает результат в ту же карточку, которую использует штатный Execute.
       if (window.mtprotoBrowser) {
-        window.showSwaggerMtprotoResponse = ({ request, addresses, ok, rpcCode, data }) => {
+        window.showSwaggerMtprotoResponse = ({ request, addresses, ok, rpcCode, localError, data }) => {
           const path = '/catalog/' + request.method;
           const errors = spec.paths[path]?.post['x-telegram-rpc-errors'] ?? [];
           const rpcName = typeof data.error === 'string' ? data.error : '';
@@ -278,6 +279,7 @@
               addresses,
               ok,
               rpcCode,
+              localError,
               undocumented: rpcCode != null && !documented,
               body: JSON.stringify(data, null, 2),
             },

@@ -346,6 +346,25 @@
       : (en ? 'Confirm and run' : 'Подтвердить и выполнить');
   }
 
+  /**
+   * Показывает результат браузерного вызова или локальную ошибку в карточке.
+   * @param card - Карточка операции.
+   * @param details - Данные результата без ключей подключения.
+   */
+  function showBrowserResult(card, details) {
+    if (!window.showSwaggerMtprotoResponse || !card?.isConnected) {
+      result.textContent = JSON.stringify({ ...details.request, ...details.data }, null, 2);
+      return;
+    }
+    window.showSwaggerMtprotoResponse(details);
+    dialog.close();
+    requestAnimationFrame(() => {
+      const panel = card.querySelector('.mtproto-live-response');
+      panel?.focus({ preventScroll: true });
+      panel?.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (sending) return;
@@ -358,13 +377,24 @@
       }
       return;
     }
-    if (!credentials) {
-      dialog.close();
-      authDialog.showModal();
-      return;
-    }
     const request = { method, request: pending };
     const card = operationCard;
+    if (!credentials) {
+      if (direct) {
+        showBrowserResult(card, {
+          request: redact(request, []), addresses: [], ok: false, localError: true,
+          data: {
+            error: 'SESSION_REQUIRED',
+            description: en ? 'Connect a Telegram session using Authorize.'
+              : 'Подключите сессию Telegram через Authorize.',
+          },
+        });
+      } else {
+        dialog.close();
+        authDialog.showModal();
+      }
+      return;
+    }
     const secrets = [credentials.api_hash, credentials.session].filter(Boolean);
     const activeCredentials = credentials;
     clear();
@@ -387,19 +417,9 @@
         }
         const publicData = redact(data, secrets);
         const publicRequest = redact(request, secrets);
-        if (window.showSwaggerMtprotoResponse && card?.isConnected) {
-          window.showSwaggerMtprotoResponse({
-            request: publicRequest, addresses: redact([...addresses], secrets), ok, rpcCode, data: publicData,
-          });
-          dialog.close();
-          requestAnimationFrame(() => {
-            const panel = card.querySelector('.mtproto-live-response');
-            panel?.focus({ preventScroll: true });
-            panel?.scrollIntoView({ block: 'nearest' });
-          });
-        } else {
-          result.textContent = JSON.stringify({ ...publicRequest, ...publicData }, null, 2);
-        }
+        showBrowserResult(card, {
+          request: publicRequest, addresses: redact([...addresses], secrets), ok, rpcCode, data: publicData,
+        });
         return;
       }
       const body = JSON.stringify({ ...activeCredentials, ...request, confirmed: true });
@@ -477,10 +497,6 @@
    */
   async function previewInline(operation, name) {
     if (sending || dialog.open || authDialog.open) return;
-    if (!credentials) {
-      authDialog.showModal();
-      return;
-    }
     const body = operation.querySelector('.opblock-section-request-body textarea.body-param__text');
     operation.querySelector('.mtproto-input-error')?.remove();
     try {
