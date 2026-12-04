@@ -12,7 +12,7 @@ TOKENS = re.compile(r"`[^`\n]+`|\]\([^\n)]+\)|\b[A-Z][A-Z_0-9]{2,}\b|\b[a-zA-Z]+
 MARKER = re.compile(r"⟦\s*(\d+)\s*⟧")
 
 
-def translate(batch, language):
+def translate(batch, language, source="en"):
     """Переводит группу строк, сохраняя технические идентификаторы."""
     tokens = []
 
@@ -23,7 +23,7 @@ def translate(batch, language):
 
     delimiter = "\n◆◆◆\n"
     payload = delimiter.join(TOKENS.sub(protect, line) for line in batch)
-    query = urlencode({"client": "gtx", "sl": "en", "tl": language, "dt": "t", "q": payload}, quote_via=quote)
+    query = urlencode({"client": "gtx", "sl": source, "tl": language, "dt": "t", "q": payload}, quote_via=quote)
     for _ in range(3):
         try:
             result = json.loads(check_output([

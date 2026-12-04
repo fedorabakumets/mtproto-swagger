@@ -57,7 +57,7 @@ def main():
         f"Teleproto `{old_version}` → `{version}`, TL {old_layer} → TL {layer}.",
         "",
         f"Схема закреплена на [коммите релиза]({url}).",
-        "Описания и переводы новых методов требуют отдельного обновления.",
+        "Переводы новых строк приведены ниже.",
     ]
     for label, names in [
         ("Добавлены", after.keys() - before.keys()),

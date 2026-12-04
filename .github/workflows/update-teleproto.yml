@@ -38,6 +38,7 @@ jobs:
           if [ "$count" != 0 ]; then exit 0; fi
           npm install --package-lock-only --ignore-scripts --save-exact "teleproto@$version"
           npm ci
+          python -B update_teleproto_translations.py "$report"
           python -B -m unittest -q
           npm run build:pages
           printf 'version=%s\nbranch=%s\n' "$version" "$branch" >> "$GITHUB_OUTPUT"
@@ -51,7 +52,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -c "$BRANCH"
-          git add package.json package-lock.json teleproto-layer.tl
+          git add package.json package-lock.json teleproto-layer.tl translations-en.json translations-ru.json locales
           git commit -m "Update Teleproto to $VERSION"
           git push origin "HEAD:refs/heads/$BRANCH"
           gh pr create --base main --head "$BRANCH" --title "Update Teleproto to $VERSION" --body-file "$RUNNER_TEMP/teleproto-report.md"
