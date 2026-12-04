@@ -43,18 +43,19 @@ html { scroll-padding-block-start: var(--masthead-offset, 80px); }
 }
 .masthead-identity { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
 .catalog-meta { color: var(--blue); font-size: 13px; font-weight: 600; }
+/* Закрепляет выбор языка справа, оставляя навигации доступную ширину. */
 .masthead-inner {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   min-height: 64px;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 20px;
+  gap: 8px 12px;
   padding-block: 12px;
 }
 .brand { font-size: 16px; line-height: 24px; font-weight: 700; }
 .brand span { color: var(--blue); }
-nav { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; line-height: 20px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; line-height: 20px; }
+.masthead nav { justify-content: flex-end; }
 .intro { padding-block: 48px 24px; }
 h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spacing: -.04em; text-wrap: balance; }
 /* Компактный заголовок опубликованного справочника переносится на узком экране. */
@@ -116,12 +117,20 @@ h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spa
 
 .language-select {
   min-height: 36px;
+  width: 120px;
   max-width: 100%;
-  padding: 6px 12px;
+  justify-self: end;
+  padding: 6px 8px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--surface);
   color: var(--blue);
+}
+
+/* На телефоне ссылки занимают отдельную строку, язык остаётся рядом с названием. */
+@media (max-width: 760px) {
+  .masthead-inner { grid-template-columns: minmax(0, 1fr) auto; }
+  .masthead nav { grid-row: 2; grid-column: 1 / -1; justify-content: flex-start; }
 }
 
 [dir="rtl"] .swagger-ui pre,
