@@ -216,7 +216,7 @@ def _interactive_get_full_user(operation: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def build_spec(tl: dict[str, Any]) -> dict[str, Any]:
+def build_spec(tl: dict[str, Any], *, include_demo: bool = True) -> dict[str, Any]:
     """Строит самодостаточную спецификацию из JSON с методами и конструкторами Telegram."""
     constructors = defaultdict(list)
     for item in tl.get("constructors", []):
@@ -234,7 +234,7 @@ def build_spec(tl: dict[str, Any]) -> dict[str, Any]:
         tag = _TAG_NAMES.get(namespace, namespace) if dot else "Служебные методы"
         tags[tag] = {"name": tag, "description": f"Пространство имён TL: {namespace}." if dot else "Глобальные операции TL."}
         operation = _catalog_operation(method, tag, constructors, docs.get(name, {}))
-        if name == "users.getFullUser":
+        if include_demo and name == "users.getFullUser":
             paths["/api/users/get-full-user"] = {"post": _interactive_get_full_user(operation)}
         else:
             paths[f"/catalog/{name}"] = {"post": operation}
@@ -246,7 +246,10 @@ def build_spec(tl: dict[str, Any]) -> dict[str, Any]:
         "info": {
             "title": "Telegram MTProto · тестовый каталог",
             "version": "0.1.0",
-            "description": "Каталог методов клиентского API Telegram. Живой вызов доступен только для users.getFullUser.",
+            "description": (
+                "Каталог методов клиентского API Telegram. Живой вызов доступен только для users.getFullUser."
+                if include_demo else "Каталог методов клиентского API Telegram."
+            ),
         },
         "servers": [{"url": "/"}],
         "tags": list(tags.values()),

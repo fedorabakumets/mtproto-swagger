@@ -34,7 +34,12 @@ def main():
     target = root / "pages-dist"
     target.mkdir(exist_ok=True)
     schema, layer = read_tl(root / "teleproto-layer.tl")
-    spec = build_spec(schema)
+    spec = build_spec(schema, include_demo=False)
+    # Пример запроса собственного профиля использует тот же InputUser, что и форма.
+    profile = spec["paths"]["/catalog/users.getFullUser"]["post"]
+    body = profile["requestBody"]["content"]["application/json"]
+    body["example"] = {"id": {"_": "inputUserSelf"}}
+    body["schema"]["properties"]["id"]["example"] = body["example"]["id"]
     spec["x-telegram-layer"] = layer
     languages = json.loads((root / "locales/languages.json").read_text(encoding="utf-8"))
     for language in languages:
@@ -65,6 +70,7 @@ def main():
             source = source.replace("'/openapi.json?lang=' + encodeURIComponent(document.documentElement.lang)",
                                     "'./openapi-' + document.documentElement.lang + '.json'")
         if path.name == "app.js":
+            source = source.replace("'/api/users/get-full-user'", "'/catalog/users.getFullUser'")
             source = source.replace("supportedSubmitMethods: ['post']", "supportedSubmitMethods: []")
             source = source.replace("Click Try it out, then Execute. By default, the server returns a demo profile without connecting to Telegram.",
                                     "Review the parameters before confirming a request.")
