@@ -85,6 +85,7 @@ def main():
                 "Explore the Telegram client API by topic. Each method shows parameter types, required fields, response schemas, RPC errors, and links to the official documentation. Use Try it out to edit a request and Authorize to run it directly from your browser.",
             )
         if path.name == "index.html":
+            source = source.replace('class="intro"', 'class="intro intro-browser"')
             source = source.replace(
                 "Справочник клиентского API Telegram в формате OpenAPI. В карточках методов есть аргументы, типы ответов, RPC-ошибки и ссылки на официальную документацию.",
                 "Интерактивный справочник клиентского API Telegram. Методы сгруппированы по темам. В карточках указаны типы параметров, обязательные поля, схемы ответов, RPC-ошибки и ссылки на документацию Telegram. Кнопка «Попробовать» открывает редактор запроса, а Authorize подключает сессию для выполнения вызова прямо из браузера.",

@@ -232,6 +232,8 @@
     meta.textContent = items.join(' · ');
     meta.hidden = false;
     if (window.mtprotoBrowser) {
+      document.getElementById('page-title').textContent =
+        'Telegram Client API Swagger — OpenAPI ' + spec.openapi + (english ? ' for ' : ' для ') + count + ' ' + methods;
       const description = document.querySelector('.intro > p');
       const countLabel = document.createElement('strong');
       countLabel.textContent = count + ' ' + methods;

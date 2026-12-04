@@ -57,6 +57,14 @@ html { scroll-padding-block-start: var(--masthead-offset, 80px); }
 nav { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; line-height: 20px; }
 .intro { padding-block: 48px 24px; }
 h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spacing: -.04em; text-wrap: balance; }
+/* Компактный заголовок опубликованного справочника переносится на узком экране. */
+.intro.intro-browser { padding-block-start: 24px; }
+.intro-browser h1 {
+  font-size: clamp(21px, 3vw, 30px);
+  line-height: 1.2;
+  letter-spacing: -.015em;
+  text-wrap: wrap;
+}
 .intro p { margin: 8px 0 0; color: var(--muted); line-height: 1.5; text-wrap: pretty; }
 .intro-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 20px; }
 .intro-actions p { margin: 0; font-size: 14px; max-width: 46ch; }
