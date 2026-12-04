@@ -193,8 +193,8 @@
       const selfProfile = direct && operationName === 'users.getFullUser' && name === 'id';
       if (selfProfile) {
         const hint = document.createElement('small');
-        hint.textContent = en ? 'Enter me for your own profile, or paste the JSON example from this method.'
-          : 'Введите me для своего профиля или вставьте JSON из примера метода.';
+        hint.textContent = en ? 'Use me for your own profile. The request will contain inputUserSelf.'
+          : 'Для своего профиля введите me. В запрос попадёт inputUserSelf.';
         row.append(hint);
       }
       const complex = ['array', 'object'].includes(property.type);

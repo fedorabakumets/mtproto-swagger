@@ -291,6 +291,15 @@ h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spa
 /* Поля аргументов внутри секции тела запроса Swagger. */
 .swagger-ui .mtproto-inline-fields { margin-block: 12px; }
 .swagger-ui .mtproto-inline-fields .local-method-fields { max-height: none; }
+.swagger-ui .mtproto-inline-fields .local-method-fields > div > label:first-child {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.swagger-ui .mtproto-inline-fields .local-method-fields textarea {
+  min-height: 56px;
+  resize: vertical;
+}
 .swagger-ui .mtproto-inline-fields[hidden],
 .swagger-ui .mtproto-inline-fields .local-method-fields[hidden],
 .swagger-ui .mtproto-inline-fields:not([data-json]) + textarea { display: none; }
