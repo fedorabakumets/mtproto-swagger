@@ -173,8 +173,10 @@
   /**
    * Создаёт отдельные поля ввода на основе схемы метода.
    * @param schema - Схема JSON запроса.
+   * @param list - Контейнер полей.
+   * @returns Элементы ввода и их метаданные.
    */
-  function renderFields(schema, list = fieldList, operationName = method) {
+  function renderFields(schema, list = fieldList) {
     const required = new Set(schema.required ?? []);
     const rows = Object.entries(schema.properties ?? {});
     list.replaceChildren();
@@ -189,14 +191,7 @@
         description.textContent = property.description.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
         row.append(description);
       }
-      // Браузерный вызов профиля принимает короткое имя собственного аккаунта.
-      const selfProfile = direct && operationName === 'users.getFullUser' && name === 'id';
-      if (selfProfile) {
-        const hint = document.createElement('small');
-        hint.textContent = en ? 'Use me for your own profile. The request will contain inputUserSelf.'
-          : 'Для своего профиля введите me. В запрос попадёт inputUserSelf.';
-        row.append(hint);
-      }
+      const inputUser = kind === 'InputUser';
       const complex = ['array', 'object'].includes(property.type);
       const control = document.createElement(property.type === 'boolean' ? 'select' : complex || name === 'message' ? 'textarea' : 'input');
       control.name = name;
@@ -207,7 +202,7 @@
         if (!required.has(name)) control.options[0].text = en ? 'Omit' : 'Не передавать';
       } else {
         control.placeholder = complex ? (property.type === 'array' ? '[…]' : '{"_": "…"}') : name;
-        if (selfProfile) control.placeholder = 'me';
+        if (property.example && complex) control.placeholder = JSON.stringify(property.example);
         if (control.tagName === 'TEXTAREA') control.rows = 2;
         if (['integer', 'number'].includes(property.type)) control.inputMode = 'decimal';
       }
@@ -225,7 +220,7 @@
         item.append(toggle);
       }
       list.append(item);
-      return { control, empty, kind, property, selfProfile };
+      return { control, empty, kind, property, inputUser };
     });
     if (!rows.length) list.textContent = en ? 'This method takes no arguments.' : 'У метода нет аргументов.';
     return rendered;
@@ -233,37 +228,29 @@
 
   /**
    * Собирает аргументы с сохранением точности значений TL long.
+   * @param inputs - Поля текущей формы.
    * @returns Объект для предпросмотра запроса.
    */
   function readFields(inputs = fields) {
     const values = [];
-    for (const { control, empty, kind, property, selfProfile } of inputs) {
+    for (const { control, empty, kind, property, inputUser } of inputs) {
       const raw = control.value;
       if (raw === '' && !control.required && !empty?.checked && kind === 'string') {
         if (empty) continue;
       } else if (raw === '' && !control.required) continue;
       const parse = ['boolean', 'integer', 'number', 'array', 'object'].includes(property.type);
       try {
-        let value = selfProfile && raw.trim() === 'me' ? 'me'
-          : kind === 'string' && empty?.checked ? '' : parse ? JSON.parse(raw) : raw;
-        // Пример из карточки содержит всё тело запроса, включая внешнее поле id.
-        if (selfProfile && value && typeof value === 'object'
-            && Object.keys(value).length === 1 && Object.hasOwn(value, 'id')) {
-          value = value.id;
-        }
-        if (selfProfile && value === 'me') value = { _: 'inputUserSelf' };
-        if (selfProfile && (typeof value?._ !== 'string' || !value._)) {
-          throw new Error();
-        }
+        const value = kind === 'string' && empty?.checked ? '' : parse ? JSON.parse(raw) : raw;
+        if (inputUser && (typeof value?._ !== 'string' || !value._)) throw new Error();
         if (property.type === 'integer' && !Number.isInteger(value)) throw new Error();
         if (property.type === 'number' && !Number.isFinite(value)) throw new Error();
         if (property.type === 'array' && !Array.isArray(value)) throw new Error();
         if (property.type === 'object' && (!value || Array.isArray(value) || typeof value !== 'object')) throw new Error();
         values.push([control.name, value]);
       } catch {
-        if (selfProfile) {
-          throw new Error(en ? 'Enter me or an InputUser object with a "_" field.'
-            : 'Введите me или укажите объект InputUser с полем «_».');
+        if (inputUser) {
+          throw new Error(en ? 'Enter an InputUser object with a "_" field.'
+            : 'Укажите объект InputUser с полем «_».');
         }
         throw new Error((en ? 'Check the value of ' : 'Проверьте значение поля ') + control.name + '.');
       }
@@ -505,7 +492,13 @@
       if (!request || typeof request !== 'object' || Array.isArray(request)) {
         throw new Error(en ? 'Enter a JSON object.' : 'Введите объект JSON.');
       }
-      if (name === 'users.getFullUser' && request.id === 'me') request.id = { _: 'inputUserSelf' };
+      for (const [key, property] of Object.entries(schema.properties ?? {})) {
+        if (property['x-tl-type'] === 'InputUser' && Object.hasOwn(request, key)
+            && (typeof request[key]?._ !== 'string' || !request[key]._)) {
+          throw new Error(en ? 'Enter an InputUser object with a "_" field.'
+            : 'Укажите объект InputUser с полем «_».');
+        }
+      }
       const missing = (schema.required ?? []).filter(key => !Object.hasOwn(request, key) || request[key] === null);
       if (missing.length) {
         throw new Error((en ? 'Required fields: ' : 'Заполните обязательные поля: ') + missing.join(', '));
@@ -558,7 +551,7 @@
     try {
       const schema = await loadSchema(name);
       if (!editor.isConnected) return;
-      entry.inputs = renderFields(schema, list, name);
+      entry.inputs = renderFields(schema, list);
       toggle.disabled = false;
       toggle.addEventListener('click', () => {
         const json = panel.toggleAttribute('data-json');
