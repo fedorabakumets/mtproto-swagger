@@ -155,6 +155,9 @@
             const HighlightCode = getComponent('HighlightCode', true);
             const addresses = mtproto.get('addresses').join('\n');
             const rpcCode = mtproto.get('rpcCode');
+            const body = element(ResponseBody, {
+              content: mtproto.get('body'), contentType: 'application/json', getComponent, getConfigs,
+            });
             const label = mtproto.get('localError')
               ? (english ? 'Swagger error' : 'Ошибка Swagger')
               : mtproto.get('ok') ? (english ? 'Telegram response' : 'Ответ Telegram')
@@ -169,17 +172,16 @@
                 element('h4', null, english ? 'Connection URL (WSS)' : 'Адрес подключения (WSS)'),
                 element('pre', { className: 'microlight' }, addresses)),
               element('h4', null, label),
-              element('table', { className: 'responses-table live-responses-table' },
+              rpcCode == null ? body : element('table', { className: 'responses-table live-responses-table' },
+                element('colgroup', null, element('col', { className: 'mtproto-code-column' }), element('col')),
                 element('thead', null, element('tr', { className: 'responses-header' },
                   element('th', { scope: 'col', className: 'col_header response-col_status' }, english ? 'RPC code' : 'Код RPC'),
                   element('th', { scope: 'col', className: 'col_header response-col_description' }, english ? 'Details' : 'Подробности'))),
                 element('tbody', null, element('tr', { className: 'response' },
-                  element('td', { className: 'response-col_status' }, rpcCode ?? '—',
+                  element('td', { className: 'response-col_status' }, rpcCode,
                     mtproto.get('undocumented') && element('div', null,
                       element('i', null, english ? 'Undocumented' : 'Вне спецификации'))),
-                  element('td', { className: 'response-col_description' }, element(ResponseBody, {
-                    content: mtproto.get('body'), contentType: 'application/json', getComponent, getConfigs,
-                  }))))));
+                  element('td', { className: 'response-col_description' }, body)))));
           }
         },
         OperationContainer: (Original) => class ProfileOperationContainer extends Original {

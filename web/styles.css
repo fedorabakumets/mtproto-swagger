@@ -279,9 +279,11 @@ h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spa
 /* Колонки RPC и кнопки JSON не перекрывают область прокрутки. */
 .swagger-ui .mtproto-live-response .live-responses-table { table-layout: fixed; }
 .swagger-ui .mtproto-live-response .response-col_status {
-  width: clamp(80px, 17%, 128px);
-  overflow-wrap: anywhere;
+  width: auto;
+  overflow-wrap: normal;
 }
+.swagger-ui .mtproto-live-response .mtproto-code-column { width: clamp(88px, 18%, 128px); }
+.swagger-ui .mtproto-live-response th.response-col_status { white-space: nowrap; }
 .swagger-ui .mtproto-live-response .responses-header th {
   border-bottom: 1px solid var(--border);
   padding-block: 10px;
