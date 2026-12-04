@@ -19,3 +19,31 @@ for (const operation of operations) {
   }
 }
 console.log('Проверено методов: ' + operations.length + '. Слой TL ' + LAYER + '.');
+
+/** Проверяет объём статического справочника и наличие sitemap только в полной сборке. */
+function verifyMethodPages() {
+  const { existsSync, readdirSync } = require('node:fs');
+  const languages = Object.keys(JSON.parse(readFileSync('locales/languages.json', 'utf8')));
+  const full = process.argv.includes('--full');
+  const expected = full ? operations.length : 3;
+  for (const language of languages) {
+    const folder = 'pages-dist/methods/' + language;
+    const count = readdirSync(folder, { withFileTypes: true }).filter(item => item.isDirectory()).length;
+    if (count !== expected || !existsSync(folder + '/users.getFullUser/index.html')) {
+      throw new Error('Неполный статический справочник для языка ' + language);
+    }
+  }
+  if (existsSync('pages-dist/sitemap.xml') !== full) {
+    throw new Error('Sitemap должен присутствовать только в полной сборке.');
+  }
+  if (full) {
+    const sitemap = readFileSync('pages-dist/sitemap.xml', 'utf8');
+    const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+    if (urls.length !== expected * languages.length + 1 || new Set(urls).size !== urls.length) {
+      throw new Error('Sitemap должен содержать главную и все языковые карточки.');
+    }
+  }
+  console.log('Проверено статических страниц методов: ' + expected * languages.length + '.');
+}
+
+verifyMethodPages();

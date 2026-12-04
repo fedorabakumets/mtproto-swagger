@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/pages.yml'
       - 'build_pages.py'
+      - 'method_pages.py'
       - 'verify_pages.cjs'
       - 'catalog_locale.py'
       - 'tl_catalog.py'
@@ -43,7 +44,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: python -B -m unittest -q
-      - run: npm run build:pages
+      - run: npm run build:pages:full
       - uses: actions/upload-pages-artifact@v3
         with:
           path: pages-dist

@@ -1,4 +1,5 @@
 """@fileoverview Сборка статической версии Swagger для GitHub Pages."""
+from argparse import ArgumentParser
 from hashlib import sha256
 import json
 import re
@@ -6,6 +7,7 @@ from pathlib import Path
 import shutil
 
 from catalog_locale import localized_spec
+from method_pages import method_pages, reset_method_pages, write_languages, write_sitemap
 from tl_catalog import build_spec
 
 
@@ -30,6 +32,9 @@ def read_tl(path):
 
 def main():
     """Экспортирует интерфейс, все переводы и статические спецификации."""
+    parser = ArgumentParser(description="Сборка Swagger и статических страниц методов")
+    parser.add_argument("--full", action="store_true", help="Собрать все страницы и sitemap")
+    args = parser.parse_args()
     root = Path(__file__).parent
     target = root / "pages-dist"
     target.mkdir(exist_ok=True)
@@ -42,6 +47,8 @@ def main():
     body["schema"]["properties"]["id"]["example"] = body["example"]["id"]
     spec["x-telegram-layer"] = layer
     languages = json.loads((root / "locales/languages.json").read_text(encoding="utf-8"))
+    reset_method_pages(target)
+    sitemap = []
     for language in languages:
         localized = localized_spec(spec, root, language)
         localized["servers"] = [{"url": "."}]
@@ -49,8 +56,14 @@ def main():
             route["post"]["x-browser-schema-id"] = route["post"].get("x-tl-id")
         (target / f"openapi-{language}.json").write_text(json.dumps(localized, ensure_ascii=False), encoding="utf-8")
         dictionary = root / f"locales/{language}-ui.json"
+        ui = {}
         if dictionary.exists():
+            ui = json.loads(dictionary.read_text(encoding="utf-8"))
             shutil.copyfile(dictionary, target / f"locale-{language}.json")
+        sitemap.extend(method_pages(target, localized, language, languages, ui, args.full))
+    write_languages(target, languages)
+    if args.full:
+        write_sitemap(target, sitemap)
     shutil.copytree(root / "vendor", target / "vendor", dirs_exist_ok=True)
     for path in (root / "web").iterdir():
         if path.name == "session-check.js":
@@ -85,13 +98,37 @@ def main():
                 "Explore the Telegram client API by topic. Each method shows parameter types, required fields, response schemas, RPC errors, and links to the official documentation. Use Try it out to edit a request and Authorize to run it directly from your browser.",
             )
         if path.name == "index.html":
-            source = source.replace('class="intro"', 'class="intro intro-browser"')
-            source = source.replace(
-                "Справочник клиентского API Telegram в формате OpenAPI. В карточках методов есть аргументы, типы ответов, RPC-ошибки и ссылки на официальную документацию.",
-                "Интерактивный справочник клиентского API Telegram. Методы сгруппированы по темам. В карточках указаны типы параметров, обязательные поля, схемы ответов, RPC-ошибки и ссылки на документацию Telegram. Кнопка «Попробовать» открывает редактор запроса, а Authorize подключает сессию для выполнения вызова прямо из браузера.",
-            )
+            source = render_browser_shell(source, spec, layer)
         (target / path.name).write_text(source, encoding="utf-8")
     (target / ".nojekyll").touch()
+
+
+def render_browser_shell(source, spec, layer):
+    """Встраивает итоговую шапку и вступление до запуска JavaScript."""
+    count = len(spec["paths"])
+    ending = count % 10
+    noun = "методов"
+    if not 11 <= count % 100 <= 14:
+        noun = "метод" if ending == 1 else "метода" if 2 <= ending <= 4 else noun
+    methods = f"{count} {noun}"
+    layer_label = f"Слой TL {layer}"
+    title = f"Telegram Client API Swagger — OpenAPI {spec['openapi']} для {methods}"
+    description = (
+        f"Интерактивная документация клиентского API Telegram (<strong>{methods} · {layer_label}</strong>). "
+        "Методы сгруппированы по темам. В карточках указаны типы параметров, обязательные поля, "
+        "схемы и коды ответов и ссылки на официальную документацию. Нажмите «Попробовать», "
+        "чтобы заполнить параметры и выполнить запрос на странице."
+    )
+    source = source.replace('class="intro"', 'class="intro intro-browser"')
+    source = source.replace('class="catalog-meta" hidden></span>',
+                            f'class="catalog-meta" data-prebuilt>{layer_label} · {methods}</span>')
+    source = re.sub(r'(<h1 id="page-title">).*?(</h1>\s*<p>).*?(</p>)',
+                    lambda match: f"{match[1]}{title}{match[2]}{description}{match[3]}", source, count=1)
+    source = source.replace('<div class="intro-actions">', '<div class="intro-actions">\n'
+                            '        <button class="local-authorize" type="button" disabled>🔑 Authorize</button>')
+    source = source.replace('</main>', '  <p><a href="./methods/">Telegram MTProto · HTML</a></p>\n  </main>', 1)
+    return re.sub(r'<p>Нажмите «Попробовать», затем .*?</p>',
+                  '<p>Перед отправкой проверьте параметры запроса.</p>', source, count=1)
 
 
 if __name__ == "__main__":

@@ -60,17 +60,18 @@
   const authDialog = createDialog('authorize');
   const authForm = authDialog.querySelector('form');
   const authStatus = authDialog.querySelector('[role=status]');
-  const authorize = document.createElement('button');
+  // В статической версии место кнопки задано до загрузки клиента.
+  const authorize = document.querySelector('.intro-browser .local-authorize') ?? document.createElement('button');
   authorize.type = 'button';
   authorize.className = 'local-authorize';
-  // В браузерной версии кнопка подключения находится рядом с быстрым открытием метода.
-  if (direct) {
-    document.querySelector('.intro-actions').prepend(authorize);
-  } else {
-    const actions = document.createElement('div');
-    actions.className = 'local-authorize-actions';
-    actions.append(authorize);
-    document.getElementById('swagger-status').before(actions);
+  if (!authorize.isConnected) {
+    if (direct) document.querySelector('.intro-actions').prepend(authorize);
+    else {
+      const actions = document.createElement('div');
+      actions.className = 'local-authorize-actions';
+      actions.append(authorize);
+      document.getElementById('swagger-status').before(actions);
+    }
   }
   authDialog.querySelector('h2').textContent = direct ? 'Telegram API' : (en ? 'Server variables' : 'Переменные сервера');
   authDialog.querySelector('p').textContent = direct
@@ -112,6 +113,7 @@
     authDialog.showModal();
   }
   authorize.addEventListener('click', openAuthorize);
+  authorize.disabled = false;
   authDialog.addEventListener('close', () => {
     authForm.reset();
     authStatus.textContent = '';

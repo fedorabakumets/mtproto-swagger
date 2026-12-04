@@ -29,3 +29,10 @@ python server.py
 - [Методы клиентского API Telegram](https://core.telegram.org/methods)
 - [Telethon Raw API](https://docs.telethon.dev/en/stable/concepts/full-api.html)
 - [Teleproto TL 236](https://github.com/sanyok12345/teleproto/blob/f59adf0c34c4e2f02a95d29d78375b154aa9ef23/teleproto_generator/static/tl/api.tl)
+
+
+## Статический справочник
+
+После `npm ci` команда `npm run build:pages` собирает Swagger и по три карточки методов для каждого языка в `pages-dist/`. Для просмотра запусти `python -m http.server 8771 --bind 127.0.0.1 --directory pages-dist` и открой [список языков статического справочника](http://127.0.0.1:8771/methods/).
+
+Команда `npm run build:pages:full` собирает все страницы методов и `sitemap.xml`. Эту же команду использует GitHub Actions.

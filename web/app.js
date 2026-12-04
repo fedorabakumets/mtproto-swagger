@@ -5,7 +5,10 @@
   const shortcut = document.getElementById('open-preview');
 
   const languageSelect = document.getElementById('language-select');
-  const requested = new URL(location.href).searchParams.get('lang');
+  const query = new URL(location.href).searchParams;
+  const requested = query.get('lang');
+  // Статическая страница открывает собственный метод во встроенном Swagger.
+  const embeddedMethod = window.mtprotoBrowser ? query.get('embed') : null;
   const language = Array.from(languageSelect.options).some(option => option.value === requested) ? requested : 'ru';
   const english = language !== 'ru';
   let ui = {};
@@ -28,6 +31,13 @@
    * Подписывает элементы шапки и связывает кнопки с языком страницы.
    */
   function setupLanguage() {
+    if (embeddedMethod) {
+      document.body.dataset.embeddedMethod = '';
+      const robots = document.createElement('meta');
+      robots.name = 'robots';
+      robots.content = 'noindex';
+      document.head.append(robots);
+    }
     document.documentElement.lang = language;
     const masthead = document.querySelector('.masthead');
     new ResizeObserver(() => {
@@ -227,6 +237,8 @@
    */
   function showCatalogMetadata(spec) {
     const meta = document.getElementById('catalog-meta');
+    // Русский статический каталог уже содержит итоговые данные в HTML.
+    if (!english && meta.hasAttribute('data-prebuilt')) return;
     const count = Object.keys(spec.paths).length;
     const methods = english ? (count === 1 ? 'method' : 'methods')
       : { one: 'метод', few: 'метода', many: 'методов', other: 'методов' }[new Intl.PluralRules('ru').select(count)];
@@ -273,6 +285,12 @@
       showCatalogMetadata(spec);
       const demo = spec.paths?.[demoPath]?.post;
       if (!demo) throw new Error('В спецификации отсутствует операция чтения профиля.');
+      if (embeddedMethod) {
+        const path = '/catalog/' + embeddedMethod;
+        if (!Object.hasOwn(spec.paths, path)) throw new Error('Метод отсутствует в каталоге.');
+        spec.paths = { [path]: spec.paths[path] };
+        spec.tags = spec.tags.filter(tag => spec.paths[path].post.tags.includes(tag.name));
+      }
 
       tagLabels = spec['x-tag-labels'] ?? {};
       localizeDeepLink(spec);
@@ -281,9 +299,9 @@
         spec,
         dom_id: '#swagger-ui',
         validatorUrl: null,
-        filter: true,
+        filter: !embeddedMethod,
         deepLinking: true,
-        docExpansion: 'none',
+        docExpansion: embeddedMethod ? 'full' : 'none',
         defaultModelsExpandDepth: -1,
         displayRequestDuration: true,
         supportedSubmitMethods: ['post'],
@@ -324,6 +342,7 @@
     } catch (error) {
       status.dataset.error = 'true';
       status.textContent = english ? 'Could not load the catalog. Reload the page to retry.' : 'Не удалось открыть каталог. ' + (error instanceof Error ? error.message : 'Обновите страницу.');
+
     }
   }
 

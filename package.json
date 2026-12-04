@@ -8,6 +8,7 @@
   },
   "private": true,
   "scripts": {
-    "build:pages": "python -B build_pages.py && esbuild browser-telegram.js --bundle --platform=browser --minify --outfile=pages-dist/browser-telegram.js && node verify_pages.cjs"
+    "build:pages": "python -B build_pages.py && esbuild browser-telegram.js --bundle --platform=browser --minify --outfile=pages-dist/browser-telegram.js && node verify_pages.cjs",
+    "build:pages:full": "python -B build_pages.py --full && esbuild browser-telegram.js --bundle --platform=browser --minify --outfile=pages-dist/browser-telegram.js && node verify_pages.cjs --full"
   }
 }
