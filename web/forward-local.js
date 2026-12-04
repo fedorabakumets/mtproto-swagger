@@ -236,12 +236,14 @@
   /**
    * Собирает аргументы с сохранением точности значений TL long.
    * @param inputs - Поля текущей формы.
+   * @param allowIncomplete - Разрешает пропустить незаполненные обязательные поля при смене режима.
    * @returns Объект для предпросмотра запроса.
    */
-  function readFields(inputs = fields) {
+  function readFields(inputs = fields, allowIncomplete = false) {
     const values = [];
     for (const { control, empty, kind, property, inputUser } of inputs) {
       const raw = control.value;
+      if (allowIncomplete && raw === '' && control.required) continue;
       if (raw === '' && !control.required && !empty?.checked && kind === 'string') {
         if (empty) continue;
       } else if (raw === '' && !control.required) continue;
@@ -514,7 +516,7 @@
       const inline = body && inlineEditors.get(body);
       if (inline && !inline.inputs && !inline.panel.hasAttribute('data-json')) throw new Error(en ? 'Fields are loading.' : 'Поля загружаются.');
       const request = inline && !inline.panel.hasAttribute('data-json')
-        ? readFields(inline.inputs) : body ? JSON.parse(body.value) : {};
+        ? { ...inline.extra, ...readFields(inline.inputs) } : body ? JSON.parse(body.value) : {};
       if (!request || typeof request !== 'object' || Array.isArray(request)) {
         throw new Error(en ? 'Enter a JSON object.' : 'Введите объект JSON.');
       }
@@ -546,6 +548,32 @@
   const inlineEditors = new WeakMap();
 
   /**
+   * Переносит значения из JSON в поля, включая явно заданные пустые строки.
+   * @param editor - Редактор JSON.
+   * @param inputs - Поля текущего метода.
+   * @returns Свойства JSON, для которых в форме нет поля.
+   */
+  function populateInlineFields(editor, inputs) {
+    const values = JSON.parse(editor.value, (_key, value) => {
+      if (Number.isInteger(value) && !Number.isSafeInteger(value)) {
+        throw new Error(en ? 'Write large integers as decimal strings.' : 'Укажите большие целые числа строками.');
+      }
+      return value;
+    });
+    if (!values || typeof values !== 'object' || Array.isArray(values)) {
+      throw new Error(en ? 'Enter a JSON object.' : 'Введите объект JSON.');
+    }
+    for (const { control, empty, property } of inputs) {
+      const value = Object.hasOwn(values, control.name) ? values[control.name] : undefined;
+      const isText = property.type === 'string';
+      control.value = value == null ? '' : isText ? String(value) : JSON.stringify(value);
+      if (empty) empty.checked = value === '';
+      delete values[control.name];
+    }
+    return values;
+  }
+
+  /**
    * Встраивает отдельные поля перед редактором Swagger и сохраняет режим JSON.
    * @param editor - Штатное поле тела запроса.
    */
@@ -564,7 +592,9 @@
     toggle.className = 'btn';
     toggle.textContent = en ? 'Edit JSON' : 'Редактировать JSON';
     toggle.disabled = true;
-    panel.append(list, toggle);
+    const status = document.createElement('div');
+    status.setAttribute('role', 'status');
+    panel.append(list, toggle, status);
     const entry = { panel, inputs: undefined };
     inlineEditors.set(editor, entry);
     editor.before(panel);
@@ -572,13 +602,37 @@
       const schema = await loadSchema(name);
       if (!editor.isConnected) return;
       entry.inputs = renderFields(schema, list);
-      toggle.disabled = false;
-      toggle.addEventListener('click', () => {
-        const json = panel.toggleAttribute('data-json');
+      /** Переключает редактор после успешного переноса значений. */
+      function setJsonMode(json) {
+        panel.toggleAttribute('data-json', json);
         list.hidden = json;
         toggle.textContent = json
           ? (en ? 'Use separate fields' : 'Заполнить отдельные поля')
           : (en ? 'Edit JSON' : 'Редактировать JSON');
+      }
+      try {
+        entry.extra = populateInlineFields(editor, entry.inputs);
+      } catch {
+        setJsonMode(true);
+      }
+      toggle.disabled = false;
+      toggle.addEventListener('click', () => {
+        status.textContent = '';
+        const json = !panel.hasAttribute('data-json');
+        try {
+          if (json) {
+            const values = { ...entry.extra, ...readFields(entry.inputs, true) };
+            Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(editor, JSON.stringify(values, null, 2));
+            editor.dispatchEvent(new Event('input', { bubbles: true }));
+          } else {
+            entry.extra = populateInlineFields(editor, entry.inputs);
+          }
+          setJsonMode(json);
+        } catch (error) {
+          status.textContent = error instanceof SyntaxError
+            ? (en ? 'Invalid JSON in the request body.' : 'В теле запроса некорректный JSON.')
+            : error.message;
+        }
       });
     } catch {
       panel.setAttribute('data-json', '');
