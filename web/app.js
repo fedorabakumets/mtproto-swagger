@@ -225,7 +225,7 @@
     const count = Object.keys(spec.paths).length;
     const methods = english ? (count === 1 ? 'method' : 'methods')
       : { one: 'метод', few: 'метода', many: 'методов', other: 'методов' }[new Intl.PluralRules('ru').select(count)];
-    const items = ['OpenAPI ' + spec.openapi, count + ' ' + (ui[methods] ?? methods)];
+    const items = [count + ' ' + (ui[methods] ?? methods)];
     if (Number.isInteger(spec['x-telegram-layer'])) {
       items.unshift((english ? (ui['TL Layer'] ?? 'TL Layer') + ' ' : 'Слой TL ') + spec['x-telegram-layer']);
     }
