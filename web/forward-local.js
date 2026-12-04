@@ -9,6 +9,8 @@
   /** Возвращает имя первого поля с неверным форматом. */
   function invalidCredential(values) {
     if (!values || !/^[1-9][0-9]{0,9}$/.test(values.api_id) || Number(values.api_id) > 2147483647) return 'api_id';
+    // Одного API ID достаточно для вызова без авторизации аккаунта.
+    if (direct && !values.api_hash && !values.session) return '';
     if (!/^[a-f0-9]{32}$/i.test(values.api_hash)) return 'api_hash';
     const session = typeof values.session === 'string' ? values.session : '';
     if (direct ? !direct.normalizeSession(session) : !/^1(?:[A-Za-z0-9_-]{351}|[A-Za-z0-9_-]{367})=$/.test(session)) return 'session';
@@ -70,15 +72,17 @@
     actions.append(authorize);
     document.getElementById('swagger-status').before(actions);
   }
-  authDialog.querySelector('h2').textContent = en ? 'Server variables' : 'Переменные сервера';
+  authDialog.querySelector('h2').textContent = direct ? 'Telegram API' : (en ? 'Server variables' : 'Переменные сервера');
   authDialog.querySelector('p').textContent = direct
-    ? (en ? 'This tab remembers the session across reloads. Disconnect clears it. The browser connects directly to Telegram.' : 'Сессия сохраняется в этой вкладке при обновлении. Кнопка «Отключить» удаляет её. Браузер подключается напрямую к Telegram.')
+    ? (en ? 'API ID is required. Add both API hash and StringSession to call as your account. This tab remembers these settings across reloads.' : 'API ID обязателен. Для вызовов от имени аккаунта укажите также API hash и StringSession. Настройки сохраняются при обновлении этой вкладки.')
     : en
     ? 'Credentials stay in this tab until reload or disconnect. They are sent to the server only when you confirm a call.'
     : 'Ключи остаются в памяти вкладки до обновления или отключения. Сервер получает их только при подтверждённом вызове.';
   if (direct) {
     const sessionInput = authForm.elements.namedItem('session');
     sessionInput.removeAttribute('maxlength');
+    sessionInput.required = false;
+    authForm.elements.namedItem('api_hash').required = false;
     sessionInput.parentElement.firstChild.textContent = 'Telethon / Teleproto StringSession ';
   }
   authForm.querySelector('[type=submit]').textContent = 'Authorize';
@@ -93,18 +97,21 @@
 
   /** Обновляет индикатор наличия ключей в памяти вкладки. */
   function updateAuth() {
-    authorize.textContent = credentials
+    authorize.textContent = credentials?.session
       ? (en ? '🔑 Session connected' : '🔑 Сессия подключена')
-      : '🔑 Authorize';
+      : credentials ? (en ? '🔑 API ID set' : '🔑 API ID задан') : '🔑 Authorize';
     disconnect.hidden = !credentials;
     for (const lock of document.querySelectorAll('.local-method-authorize.authorization__btn')) {
       updateMethodLock(lock);
     }
   }
   updateAuth();
-  authorize.addEventListener('click', () => {
+  /** Открывает настройки и подставляет ранее заданный API ID. */
+  function openAuthorize() {
+    authForm.elements.namedItem('api_id').value = credentials?.api_id ?? '';
     authDialog.showModal();
-  });
+  }
+  authorize.addEventListener('click', openAuthorize);
   authDialog.addEventListener('close', () => {
     authForm.reset();
     authStatus.textContent = '';
@@ -120,7 +127,7 @@
       authForm.elements.namedItem(invalid).focus();
       return;
     }
-    if (direct) values.session = direct.normalizeSession(values.session);
+    if (direct && values.session) values.session = direct.normalizeSession(values.session);
     updateCredentials(values);
     authDialog.close();
   });
@@ -383,19 +390,9 @@
     const request = { method, request: pending };
     const card = operationCard;
     if (!credentials) {
-      if (direct) {
-        showBrowserResult(card, {
-          request: redact(request, []), addresses: [], ok: false, localError: true,
-          data: {
-            error: 'SESSION_REQUIRED',
-            description: en ? 'Connect a Telegram session using Authorize.'
-              : 'Подключите сессию Telegram через Authorize.',
-          },
-        });
-      } else {
-        dialog.close();
-        authDialog.showModal();
-      }
+      dialog.close();
+      openAuthorize();
+      if (direct) authStatus.textContent = en ? 'Enter your API ID to run this request.' : 'Укажите API ID, чтобы выполнить запрос.';
       return;
     }
     const secrets = [credentials.api_hash, credentials.session].filter(Boolean);
@@ -595,13 +592,13 @@
    * @param button - Кнопка авторизации метода.
    */
   function updateMethodLock(button) {
-    const symbol = credentials ? 'locked' : 'unlocked';
+    const symbol = credentials?.session ? 'locked' : 'unlocked';
     const icon = button.querySelector('svg');
     icon.setAttribute('class', symbol);
     icon.querySelector('use').setAttribute('href', '#' + symbol);
-    button.title = credentials
+    button.title = credentials?.session
       ? (en ? 'Session connected' : 'Сессия подключена')
-      : (en ? 'Authorize Telegram session' : 'Подключить сессию Telegram');
+      : (en ? 'Configure Telegram API access' : 'Настроить доступ к Telegram API');
     button.setAttribute('aria-label', button.title);
   }
 

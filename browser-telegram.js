@@ -40,7 +40,9 @@ function createClient({ api_id, api_hash, session }, onConnect) {
     socket.addEventListener('open', () => onConnect?.(socket.url), { once: true });
     return socket;
   };
-  return new TelegramClient(new StringSession(session), Number(api_id), api_hash, {
+  // Конструктор Teleproto требует хеш, а вызов без входа его не использует.
+  const clientHash = api_hash || '0'.repeat(32);
+  return new TelegramClient(new StringSession(session || ''), Number(api_id), clientHash, {
     transport,
     connectionRetries: 1,
     requestRetries: 1,
