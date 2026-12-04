@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 
 from build_pages import read_tl
 from tl_catalog import build_spec
-from translate_catalog import ROOT, TOKENS, groups, strings, translate
+from translate_catalog import ROOT, TOKENS, groups, strings, translate, translate_mymemory
 from translate_languages import save
 
 
@@ -31,8 +31,10 @@ def update_language(path, sources, language):
     if language != "pcm":
         russian = {line for line in pending.values() if re.search(r"[А-Яа-яЁё]", TOKENS.sub("", line))}
         for source, lines in (("ru", russian), ("en", set(pending.values()) - russian)):
+            target = {"arz": "ar-EG"}.get(language, language)
             for batch in groups(lines):
-                translated.update(translate(batch, {"arz": "ar-EG"}.get(language, language), source))
+                translated.update(translate(batch, target, source))
+            translated.update(translate_mymemory(lines - translated.keys(), target, source))
     additions = {key: translated[value] for key, value in pending.items() if translated.get(value)}
     if additions:
         save(path, {**previous, **additions})

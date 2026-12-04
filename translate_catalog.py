@@ -1,10 +1,12 @@
 """@fileoverview Подготовка локальных переводов справочника."""
+from html import unescape
 import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from subprocess import check_output, SubprocessError
 from urllib.parse import quote, urlencode
+from urllib.request import urlopen
 from tl_catalog import build_spec
 
 ROOT = Path(__file__).parent
@@ -38,6 +40,29 @@ def translate(batch, language, source="en"):
         except (OSError, ValueError, IndexError, SubprocessError):
             continue
     return []
+
+
+def translate_mymemory(lines, language, source):
+    """Переводит короткие строки через резервный API, сохраняя технические фрагменты."""
+    for line in sorted(lines):
+        tokens = TOKENS.findall(line)
+        markers = iter(range(len(tokens)))
+        masked = TOKENS.sub(lambda _: f"⟦{next(markers)}⟧", line)
+        if len(masked.encode()) > 500:
+            continue
+        query = urlencode({"q": masked, "langpair": f"{source}|{language}"})
+        try:
+            with urlopen("https://api.mymemory.translated.net/get?" + query, timeout=8) as response:
+                data = json.load(response)
+            if data.get("responseStatus") in (429, 403):
+                return
+            if data.get("responseStatus") != 200:
+                continue
+            row = unescape(data["responseData"]["translatedText"]).strip()
+        except (OSError, KeyError, ValueError):
+            return
+        if row and row != masked and sorted(map(int, MARKER.findall(row))) == list(range(len(tokens))):
+            yield line, MARKER.sub(lambda match: tokens[int(match[1])], row)
 
 
 def groups(lines):
