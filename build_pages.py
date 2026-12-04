@@ -64,7 +64,7 @@ def main():
             source = "\n".join(line for line in source.splitlines() if 'id="session-open"' not in line)
             source = source.replace('src="/', 'src="./').replace('href="/', 'href="./')
             # Версия ресурса меняется вместе с файлом, даже если браузер сохранил предыдущую сборку.
-            assets = {asset: root / "web" / asset for asset in ("app.js", "forward-local.js", "styles.css")}
+            assets = {asset: root / "web" / asset for asset in ("app.js", "forward-local.js", "method-response.js", "styles.css")}
             assets["browser-telegram.js"] = root / "browser-telegram.js"
             for asset, asset_path in assets.items():
                 revision = sha256(Path(__file__).read_bytes() + asset_path.read_bytes()).hexdigest()[:12]

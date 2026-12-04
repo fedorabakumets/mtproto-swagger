@@ -84,6 +84,8 @@
       panel.className = 'live-response';
       const label = response.ok ? (english ? 'Telegram response' : 'Ответ Telegram')
         : (english ? 'Telegram call failed' : 'Ошибка вызова Telegram');
+      // Показывает параметры подтверждённого вызова без ключей подключения.
+      appendValue(panel, english ? 'Request' : 'Запрос', JSON.stringify(redact(request), null, 2));
       appendValue(panel, label, JSON.stringify(redact(data), null, 2));
       container.replaceChildren(panel);
       return;

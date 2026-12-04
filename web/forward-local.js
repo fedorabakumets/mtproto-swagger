@@ -382,8 +382,11 @@
           data = { error: error.errorMessage ?? error.message };
         }
         const publicData = redact(data, secrets);
-        if (!showResponse(card, { direct: true, response: { ok }, data: publicData, english: en })) {
-          result.textContent = JSON.stringify(publicData, null, 2);
+        const publicRequest = redact(request, secrets);
+        if (!showResponse(card, {
+          direct: true, request: publicRequest, response: { ok }, data: publicData, english: en,
+        })) {
+          result.textContent = JSON.stringify({ ...publicRequest, ...publicData }, null, 2);
         }
         return;
       }
