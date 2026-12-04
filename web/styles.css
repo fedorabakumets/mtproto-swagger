@@ -85,6 +85,12 @@ h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spa
   color: var(--ink);
   font-size: 14px;
   font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+}
+.intro .project-support:hover {
+  background: #fff0cc;
+  text-decoration: underline;
 }
 .project-support::before {
   content: "★" / "";
@@ -381,7 +387,7 @@ h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spa
 
 /* Встроенный Swagger показывает карточку и кнопку подключения сессии. */
 .method-swagger { display: block; width: 100%; height: max(560px, 78vh); border: 1px solid var(--border); border-radius: 6px; }
-[data-embedded-method] :is(.masthead, .skip-link, .intro h1, .intro p, #open-preview) { display: none; }
+[data-embedded-method] :is(.masthead, .skip-link, .intro h1, .intro p, .project-support, #open-preview) { display: none; }
 [data-embedded-method] .intro.intro-browser { padding-block: 8px; }
 [data-embedded-method] .intro-actions { margin-block-start: 0; }
 [data-embedded-method] #swagger-ui { padding-block-end: 12px; }
