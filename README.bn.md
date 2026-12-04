@@ -4,7 +4,7 @@
 
 **টেলিগ্রাম ক্লায়েন্ট API (MTProto)** এর জন্য ইন্টারেক্টিভ সোয়াগার রেফারেন্স। অনুসন্ধান, পরামিতি বর্ণনা, প্রতিক্রিয়া স্কিমা এবং RPC ত্রুটি সহ TL স্তর 225 থেকে 783 টি পদ্ধতি ব্রাউজ করুন। ইন্টারফেসটি ইংরেজি এবং রাশিয়ান ভাষায় উপলব্ধ।
 
-[Open Swagger](https://mtproto-swagger-test-production.up.railway.app/?lang=bn) · [OpenAPI JSON](https://mtproto-swagger-test-production.up.railway.app/openapi.json?lang=bn) · [একটি সমস্যা প্রতিবেদন করুন](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
+[Open Swagger](https://fedorabakumets.github.io/mtproto-swagger/?lang=bn) · [OpenAPI JSON](https://fedorabakumets.github.io/mtproto-swagger/openapi-bn.json) · [একটি সমস্যা প্রতিবেদন করুন](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
 
 ## কিভাবে ব্যবহার করবেন
 

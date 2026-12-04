@@ -4,7 +4,7 @@
 
 **Telegram 客户端 API (MTProto)** 的交互式 Swagger 参考。浏览 TL 225 层的 783 个方法，包括搜索、参数描述、响应模式和 RPC 错误。
 
-[开放 Swagger](https://mtproto-swagger-test-production.up.railway.app/?lang=zh-CN) · [OpenAPI JSON](https://mtproto-swagger-test-production.up.railway.app/openapi.json?lang=zh-CN) · [报告问题](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
+[开放 Swagger](https://fedorabakumets.github.io/mtproto-swagger/?lang=zh-CN) · [OpenAPI JSON](https://fedorabakumets.github.io/mtproto-swagger/openapi-zh-CN.json) · [报告问题](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
 
 ## 如何使用
 

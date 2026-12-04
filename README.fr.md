@@ -4,7 +4,7 @@
 
 Référence Interactive Swagger pour le **Client Telegram API (MTProto)**. Parcourez 783 méthodes de la couche TL 225, avec recherche, descriptions de paramètres, schémas de réponse et RPC erreurs.
 
-[Ouvrir Swagger](https://mtproto-swagger-test-production.up.railway.app/?lang=fr) · [OpenAPI JSON](https://mtproto-swagger-test-production.up.railway.app/openapi.json?lang=fr) · [Signaler un problème](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
+[Ouvrir Swagger](https://fedorabakumets.github.io/mtproto-swagger/?lang=fr) · [OpenAPI JSON](https://fedorabakumets.github.io/mtproto-swagger/openapi-fr.json) · [Signaler un problème](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
 
 ## Comment utiliser
 

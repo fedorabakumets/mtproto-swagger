@@ -4,7 +4,7 @@
 
 Dis na interactive Swagger guide for di **Telegram client API (MTProto)**. You fit search 783 methods for TL layer 225, see wetin each field mean, check reply schemas, and see RPC errors.
 
-[Open Swagger](https://mtproto-swagger-test-production.up.railway.app/?lang=pcm) · [OpenAPI JSON](https://mtproto-swagger-test-production.up.railway.app/openapi.json?lang=pcm) · [Report wahala](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
+[Open Swagger](https://fedorabakumets.github.io/mtproto-swagger/?lang=pcm) · [OpenAPI JSON](https://fedorabakumets.github.io/mtproto-swagger/openapi-pcm.json) · [Report wahala](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
 
 ## How to use am
 

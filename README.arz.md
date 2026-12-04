@@ -4,7 +4,7 @@
 
 ده دليل Swagger تفاعلي لـ Telegram Client API (MTProto). تقدر تدور في 783 طريقة من طبقة TL 225 وتشوف الحقول والردود وأخطاء RPC وروابط التوثيق.
 
-[افتح Swagger](https://mtproto-swagger-test-production.up.railway.app/?lang=arz) · [OpenAPI JSON](https://mtproto-swagger-test-production.up.railway.app/openapi.json?lang=arz) · [GitHub Issues](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
+[افتح Swagger](https://fedorabakumets.github.io/mtproto-swagger/?lang=arz) · [OpenAPI JSON](https://fedorabakumets.github.io/mtproto-swagger/openapi-arz.json) · [GitHub Issues](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
 
 ## تستخدمه إزاي
 

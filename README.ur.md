@@ -4,7 +4,7 @@
 
 **ٹیلیگرام کلائنٹ API (MTProto)** کے لیے انٹرایکٹو سویگر حوالہ۔ TL پرت 225 سے 783 طریقوں کو براؤز کریں، تلاش، پیرامیٹر کی تفصیل، جوابی اسکیموں اور RPC غلطیوں کے ساتھ۔
 
-[Open Swagger](https://mtproto-swagger-test-production.up.railway.app/?lang=ur) · [OpenAPI JSON](https://mtproto-swagger-test-production.up.railway.app/openapi.json?lang=ur) · [مسئلہ کی اطلاع دیں](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
+[Open Swagger](https://fedorabakumets.github.io/mtproto-swagger/?lang=ur) · [OpenAPI JSON](https://fedorabakumets.github.io/mtproto-swagger/openapi-ur.json) · [مسئلہ کی اطلاع دیں](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
 
 ## استعمال کرنے کا طریقہ
 

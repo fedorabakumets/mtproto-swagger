@@ -4,7 +4,7 @@
 
 Telegram クライアント API（MTProto）の対話型 Swagger リファレンスです。TL レイヤー 225 の 783 メソッドを検索し、引数、レスポンス、RPC エラー、公式ドキュメントを確認できます。
 
-[Swagger を開く](https://mtproto-swagger-test-production.up.railway.app/?lang=ja) · [OpenAPI JSON](https://mtproto-swagger-test-production.up.railway.app/openapi.json?lang=ja) · [GitHub Issues](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
+[Swagger を開く](https://fedorabakumets.github.io/mtproto-swagger/?lang=ja) · [OpenAPI JSON](https://fedorabakumets.github.io/mtproto-swagger/openapi-ja.json) · [GitHub Issues](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
 
 ## 使い方
 

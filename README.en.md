@@ -2,11 +2,9 @@
 
 **English** · [简体中文](README.zh-CN.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · [Русский](README.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Naijá](README.pcm.md) · [مصري](README.arz.md)
 
-[Swagger on GitHub Pages](https://fedorabakumets.github.io/mtproto-swagger/?lang=en)
-
 Interactive Swagger reference for the **Telegram client API (MTProto)**. Browse 783 methods from TL layer 225, with search, parameter descriptions, response schemas and RPC errors.
 
-[Open Swagger](https://mtproto-swagger-test-production.up.railway.app/?lang=en) · [OpenAPI JSON](https://mtproto-swagger-test-production.up.railway.app/openapi.json?lang=en) · [Report an issue](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
+[Open Swagger](https://fedorabakumets.github.io/mtproto-swagger/?lang=en) · [OpenAPI JSON](https://fedorabakumets.github.io/mtproto-swagger/openapi-en.json) · [Report an issue](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
 
 ## How to use
 

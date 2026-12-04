@@ -4,7 +4,7 @@
 
 **टेलीग्राम क्लाइंट API (MTProto)** के लिए इंटरैक्टिव स्वैगर संदर्भ। खोज, पैरामीटर विवरण, प्रतिक्रिया स्कीमा और RPC त्रुटियों के साथ टीएल परत 225 से 783 विधियां ब्राउज़ करें। इंटरफ़ेस अंग्रेजी और रूसी में उपलब्ध है।
 
-[ओपन स्वैगर](https://mtproto-swagger-test-production.up.railway.app/?lang=hi) · [ओपनएपीआई JSON](https://mtproto-swagger-test-production.up.railway.app/openapi.json?lang=hi) · [किसी समस्या की रिपोर्ट करें](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
+[ओपन स्वैगर](https://fedorabakumets.github.io/mtproto-swagger/?lang=hi) · [ओपनएपीआई JSON](https://fedorabakumets.github.io/mtproto-swagger/openapi-hi.json) · [किसी समस्या की रिपोर्ट करें](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
 
 ## कैसे उपयोग करें
 
