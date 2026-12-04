@@ -62,7 +62,7 @@ def main():
             source = source.replace('src="/', 'src="./').replace('href="/', 'href="./')
             # Версия ресурса меняется вместе с файлом, даже если браузер сохранил предыдущую сборку.
             for asset in ("app.js", "forward-local.js", "styles.css"):
-                revision = sha256((root / "web" / asset).read_bytes()).hexdigest()[:12]
+                revision = sha256(Path(__file__).read_bytes() + (root / "web" / asset).read_bytes()).hexdigest()[:12]
                 source = source.replace(f'"./{asset}"', f'"./{asset}?v={revision}"')
         if path.name in {"app.js", "forward-local.js"}:
             source = source.replace("'/openapi.json?lang=' + language", "'./openapi-' + language + '.json'")
