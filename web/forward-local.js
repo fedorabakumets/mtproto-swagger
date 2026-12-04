@@ -2,8 +2,41 @@
 (() => {
   const en = document.documentElement.lang !== 'ru';
   const base = document.getElementById('session-dialog');
-  let credentials;
   const direct = window.mtprotoBrowser;
+  const sessionKey = 'mtproto-swagger:browser-session';
+  let credentials = restoreCredentials();
+
+  /** Проверяет формат ключей из формы или хранилища вкладки. */
+  function validCredentials(values) {
+    return values && /^[1-9][0-9]{0,9}$/.test(values.api_id)
+      && Number(values.api_id) <= 2147483647 && /^[a-f0-9]{32}$/i.test(values.api_hash)
+      && /^1(?:[A-Za-z0-9_-]{351}|[A-Za-z0-9_-]{367})=$/.test(values.session);
+  }
+
+  /** Восстанавливает ключи только для прямого подключения к Telegram. */
+  function restoreCredentials() {
+    if (!direct) return undefined;
+    try {
+      const values = JSON.parse(sessionStorage.getItem(sessionKey));
+      return validCredentials(values) ? values : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Обновляет ключи в памяти и, если возможно, в хранилище вкладки. */
+  function updateCredentials(values) {
+    credentials = values;
+    if (direct) {
+      try {
+        if (values) sessionStorage.setItem(sessionKey, JSON.stringify(values));
+        else sessionStorage.removeItem(sessionKey);
+      } catch {
+        // При отключённом хранилище форма продолжает работать в памяти страницы.
+      }
+    }
+    updateAuth();
+  }
 
   /**
    * Создаёт отдельный диалог на основе общей формы сессии.
@@ -37,7 +70,7 @@
   }
   authDialog.querySelector('h2').textContent = en ? 'Server variables' : 'Переменные сервера';
   authDialog.querySelector('p').textContent = direct
-    ? (en ? 'Credentials stay in this tab. The browser connects directly to Telegram.' : 'Ключи остаются в памяти вкладки. Браузер подключается напрямую к Telegram.')
+    ? (en ? 'This tab remembers the session across reloads. Disconnect clears it. The browser connects directly to Telegram.' : 'Сессия сохраняется в этой вкладке при обновлении. Кнопка «Отключить» удаляет её. Браузер подключается напрямую к Telegram.')
     : en
     ? 'Credentials stay in this tab until reload or disconnect. They are sent to the server only when you confirm a call.'
     : 'Ключи остаются в памяти вкладки до обновления или отключения. Сервер получает их только при подтверждённом вызове.';
@@ -70,23 +103,19 @@
     event.preventDefault();
     const values = Object.fromEntries(new FormData(authForm));
     for (const name of Object.keys(values)) values[name] = values[name].trim();
-    if (!/^[1-9][0-9]{0,9}$/.test(values.api_id) || Number(values.api_id) > 2147483647
-        || !/^[a-f0-9]{32}$/i.test(values.api_hash)
-        || !/^1(?:[A-Za-z0-9_-]{351}|[A-Za-z0-9_-]{367})=$/.test(values.session)) {
+    if (!validCredentials(values)) {
       authStatus.textContent = en ? 'Check API ID, API hash and StringSession.' : 'Проверьте API ID, API hash и StringSession.';
       return;
     }
-    credentials = values;
-    updateAuth();
+    updateCredentials(values);
     authDialog.close();
   });
   disconnect.addEventListener('click', () => {
-    credentials = undefined;
-    updateAuth();
+    updateCredentials(undefined);
     authDialog.close();
   });
   window.addEventListener('pagehide', () => {
-    credentials = undefined;
+    if (!direct) credentials = undefined;
     authForm.reset();
     updateAuth();
   });
