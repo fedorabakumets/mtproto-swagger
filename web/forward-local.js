@@ -325,6 +325,7 @@
   function clear() {
     pending = undefined;
     fieldList.inert = false;
+    fieldList.hidden = false;
     form.reset();
     submit.disabled = false;
     submit.textContent = en ? 'Preview' : 'Предпросмотр';
@@ -336,23 +337,31 @@
   dialog.addEventListener('cancel', event => { if (sending) event.preventDefault(); });
   dialog.addEventListener('close', clear);
 
+  /**
+   * Показывает аргументы перед отправкой запроса в Telegram.
+   * @param request - Проверенный объект аргументов метода.
+   */
+  function previewRequest(request) {
+    pending = request;
+    fieldList.inert = true;
+    const forwarding = method === 'messages.forwardMessages' && Array.isArray(request.id);
+    const preview = forwarding
+      ? (en ? 'Messages ' : 'Сообщения ') + request.id.join(', ') + ' · ' +
+        JSON.stringify(request.from_peer) + ' → ' + JSON.stringify(request.to_peer)
+      : JSON.stringify(request, null, 2);
+    result.textContent = method + '\n' + preview;
+    submit.textContent = forwarding
+      ? (en ? 'Confirm and forward' : 'Подтвердить и переслать')
+      : (en ? 'Confirm and run' : 'Подтвердить и выполнить');
+  }
+
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (sending) return;
     if (!pending) {
       try {
         const request = readFields();
-        pending = request;
-        fieldList.inert = true;
-        const forwarding = method === 'messages.forwardMessages' && Array.isArray(request.id);
-        const preview = forwarding
-          ? (en ? 'Messages ' : 'Сообщения ') + request.id.join(', ') + ' · ' +
-            JSON.stringify(request.from_peer) + ' → ' + JSON.stringify(request.to_peer)
-          : JSON.stringify(request, null, 2);
-        result.textContent = method + '\n' + preview;
-        submit.textContent = forwarding
-          ? (en ? 'Confirm and forward' : 'Подтвердить и переслать')
-          : (en ? 'Confirm and run' : 'Подтвердить и выполнить');
+        previewRequest(request);
       } catch (error) {
         result.textContent = error.message;
       }
@@ -375,18 +384,21 @@
       if (direct) {
         let data;
         let ok = true;
+        let rpcCode = null;
         const addresses = new Set();
         try {
           data = { result: await direct.call(activeCredentials, method, request.request, url => addresses.add(url)) };
         } catch (error) {
           ok = false;
+          rpcCode = direct.rpcCode(error);
           data = { error: error.errorMessage ?? error.message };
+          if (rpcCode !== null) data.error_code = rpcCode;
         }
         const publicData = redact(data, secrets);
         const publicRequest = redact(request, secrets);
         if (window.showSwaggerMtprotoResponse && card?.isConnected) {
           window.showSwaggerMtprotoResponse({
-            request: publicRequest, addresses: redact([...addresses], secrets), ok, data: publicData,
+            request: publicRequest, addresses: redact([...addresses], secrets), ok, rpcCode, data: publicData,
           });
           dialog.close();
           requestAnimationFrame(() => {
@@ -466,10 +478,57 @@
     }
   }
 
-  // Штатная кнопка передаёт управление форме MTProto перед обработкой Swagger.
+  /**
+   * Читает JSON из штатного редактора Swagger и открывает подтверждение.
+   * @param operation - Карточка операции Swagger.
+   * @param name - Идентификатор метода TL.
+   * @returns Обещание завершения предпросмотра.
+   */
+  async function previewInline(operation, name) {
+    if (sending || dialog.open || authDialog.open) return;
+    if (!credentials) {
+      authDialog.showModal();
+      return;
+    }
+    const body = operation.querySelector('.opblock-section-request-body textarea');
+    operation.querySelector('.mtproto-input-error')?.remove();
+    try {
+      const schema = await loadSchema(name);
+      const request = body ? JSON.parse(body.value) : {};
+      if (!request || typeof request !== 'object' || Array.isArray(request)) {
+        throw new Error(en ? 'Enter a JSON object.' : 'Введите объект JSON.');
+      }
+      if (name === 'users.getFullUser' && request.id === 'me') request.id = { _: 'inputUserSelf' };
+      const missing = (schema.required ?? []).filter(key => !Object.hasOwn(request, key) || request[key] === null);
+      if (missing.length) {
+        throw new Error((en ? 'Required fields: ' : 'Заполните обязательные поля: ') + missing.join(', '));
+      }
+      if (!operation.isConnected || dialog.open || authDialog.open) return;
+      method = name;
+      operationCard = operation;
+      dialogTitle.textContent = name;
+      clear();
+      fieldList.hidden = true;
+      previewRequest(request);
+      dialog.showModal();
+    } catch (error) {
+      const alert = document.createElement('p');
+      alert.className = 'mtproto-input-error';
+      alert.setAttribute('role', 'alert');
+      alert.textContent = error instanceof SyntaxError
+        ? (en ? 'Invalid JSON in the request body.' : 'В теле запроса некорректный JSON.')
+        : error.message || (en ? 'Could not load fields.' : 'Не удалось загрузить поля.');
+      operation.querySelector('.execute-wrapper, .opblock-body > .btn-group')?.before(alert);
+      body?.focus();
+    }
+  }
+
+  // Штатный Execute открывает подтверждение и не запускает HTTP-запрос Swagger.
   if (direct) {
     root.addEventListener('click', event => {
-      const button = event.target.closest('.try-out__btn');
+      const cancel = event.target.closest('.try-out__btn.cancel');
+      cancel?.closest('.opblock')?.querySelector('.mtproto-input-error')?.remove();
+      const button = event.target.closest('button.execute');
       if (!button) return;
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -477,7 +536,7 @@
       const link = operation?.querySelector('.opblock-summary-path a');
       const name = link && decodeURIComponent(link.hash.split('/').pop());
       if (name && /^[A-Za-z][A-Za-z0-9_.]*$/.test(name) && direct.requestClass(name)) {
-        void openMethod(operation, name);
+        void previewInline(operation, name);
       }
     }, true);
   }

@@ -254,3 +254,6 @@ h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spa
 @media (max-width: 640px) {
   .swagger-ui .live-response { margin-inline: 8px; padding: 12px; }
 }
+
+/* Ошибка JSON рядом со штатной кнопкой выполнения Swagger. */
+.swagger-ui .mtproto-input-error { margin: 0 20px; color: #962e2e; }

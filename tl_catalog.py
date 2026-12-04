@@ -158,6 +158,7 @@ def _catalog_operation(method: dict[str, Any], tag: str, constructors: dict[str,
         operation["requestBody"]["description"] = _argument_description(fields, required)
     errors = docs.get("rpc_errors", [])
     if errors:
+        operation["x-telegram-rpc-errors"] = [name for _, name, _ in errors]
         entries = [f"- {code + ' · ' if code else ''}`{name}` — {description}" for code, name, description in errors]
         operation["responses"]["default"] = {
             "description": "### Ошибки MTProto (RPC)\n\n" + "\n".join(entries),

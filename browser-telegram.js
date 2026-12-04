@@ -1,6 +1,7 @@
 /** @fileoverview Прямое подключение к Telegram для статической версии Swagger. */
 import bigInt from 'big-integer';
 import { Api, TelegramClient, WebSocketTransport } from 'teleproto';
+import { RPCError } from 'teleproto/errors';
 import { StringSession } from 'teleproto/sessions';
 
 /**
@@ -116,4 +117,9 @@ async function call(credentials, method, fields, onConnect) {
   }
 }
 
-window.mtprotoBrowser = { call, requestClass, normalizeSession };
+/** Возвращает код Telegram только для ошибок уровня RPC. */
+function rpcCode(error) {
+  return error instanceof RPCError && Number.isInteger(error.code) ? error.code : null;
+}
+
+window.mtprotoBrowser = { call, requestClass, normalizeSession, rpcCode };

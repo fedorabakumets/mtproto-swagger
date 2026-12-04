@@ -150,6 +150,7 @@
             const ResponseBody = getComponent('responseBody');
             const HighlightCode = getComponent('HighlightCode', true);
             const addresses = mtproto.get('addresses').join('\n');
+            const rpcCode = mtproto.get('rpcCode');
             const label = mtproto.get('ok')
               ? (english ? 'Telegram response' : 'Ответ Telegram')
               : (english ? 'Telegram call failed' : 'Ошибка вызова Telegram');
@@ -163,9 +164,17 @@
                 element('h4', null, english ? 'Connection URL (WSS)' : 'Адрес подключения (WSS)'),
                 element('pre', { className: 'microlight' }, addresses)),
               element('h4', null, label),
-              element(ResponseBody, {
-                content: mtproto.get('body'), contentType: 'application/json', getComponent, getConfigs,
-              }));
+              element('table', { className: 'responses-table live-responses-table' },
+                element('thead', null, element('tr', { className: 'responses-header' },
+                  element('th', { scope: 'col', className: 'response-col_status' }, english ? 'RPC code' : 'Код RPC'),
+                  element('th', { scope: 'col', className: 'response-col_description' }, english ? 'Details' : 'Подробности'))),
+                element('tbody', null, element('tr', { className: 'response' },
+                  element('td', { className: 'response-col_status' }, rpcCode ?? '—',
+                    mtproto.get('undocumented') && element('div', null,
+                      element('i', null, english ? 'Undocumented' : 'Вне спецификации'))),
+                  element('td', { className: 'response-col_description' }, element(ResponseBody, {
+                    content: mtproto.get('body'), contentType: 'application/json', getComponent, getConfigs,
+                  }))))));
           }
         },
         OperationContainer: (Original) => class ProfileOperationContainer extends Original {
@@ -258,12 +267,18 @@
       });
       // Записывает результат в ту же карточку, которую использует штатный Execute.
       if (window.mtprotoBrowser) {
-        window.showSwaggerMtprotoResponse = ({ request, addresses, ok, data }) => {
-          swagger.specActions.setResponse('/catalog/' + request.method, 'post', {
+        window.showSwaggerMtprotoResponse = ({ request, addresses, ok, rpcCode, data }) => {
+          const path = '/catalog/' + request.method;
+          const errors = spec.paths[path]?.post['x-telegram-rpc-errors'] ?? [];
+          const rpcName = typeof data.error === 'string' ? data.error : '';
+          const documented = errors.includes(rpcName) || errors.includes(rpcName.replace(/_\d+$/, '_X'));
+          swagger.specActions.setResponse(path, 'post', {
             mtproto: {
               request: JSON.stringify(request, null, 2),
               addresses,
               ok,
+              rpcCode,
+              undocumented: rpcCode != null && !documented,
               body: JSON.stringify(data, null, 2),
             },
           });
