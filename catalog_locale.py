@@ -14,6 +14,21 @@ def localized_spec(spec, root, language):
         translations.update(json.loads(glossary.read_text(encoding="utf-8")))
     labels = {tag["name"]: translations.get(tag["name"], tag["name"]) for tag in spec["tags"]}
 
+    def translate_line(line):
+        """Переводит стандартные описания, сохраняя имена пространств и типы TL."""
+        if english:
+            for prefix, suffix, template in (
+                ("Пространство имён TL: ", ".", "TL namespace: {value}."),
+                ("Значение типа TL `", "`.", "Value of TL type `{value}`."),
+            ):
+                if line.startswith(prefix) and line.endswith(suffix):
+                    identifier = line[len(prefix):-len(suffix)]
+                    return ui.get(template, template).replace("{value}", identifier)
+            if line == "Метод клиентского API Telegram. Карточка описывает аргументы и ответ TL.":
+                template = "Telegram Client API method. This card shows its TL arguments and response."
+                return ui.get(template, template)
+        return translations.get(line, line)
+
     def visit(value):
         """Обходит спецификацию, переводя только поля для отображения."""
         if isinstance(value, list):
@@ -23,7 +38,7 @@ def localized_spec(spec, root, language):
         result = {}
         for key, child in value.items():
             if key in {"summary", "description", "title", "name"} and isinstance(child, str):
-                result[key] = "\n".join(translations.get(line, line) for line in child.split("\n"))
+                result[key] = "\n".join(translate_line(line) for line in child.split("\n"))
             elif key == "tags" and isinstance(child, list) and all(isinstance(item, str) for item in child):
                 result[key] = [labels.get(item, item) for item in child]
             else:

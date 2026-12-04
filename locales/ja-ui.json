@@ -38,5 +38,8 @@
   "Review the parameters before sending the request.": "送信する前にリクエストのパラメーターを確認してください。",
   "Star on GitHub ↗": "GitHub でスターを付ける ↗",
   "GitHub stars help other developers discover the project.": "GitHub のスターは、他の開発者がこのプロジェクトを見つける助けになります。",
-  "API ID is required. Add both API hash and StringSession to call as your account. This tab remembers these settings across reloads.": "API ID は必須です。自分のアカウントでリクエストするには、API hash と StringSession も入力してください。ページを再読み込みしても、このタブ内に設定が保持されます。"
+  "API ID is required. Add both API hash and StringSession to call as your account. This tab remembers these settings across reloads.": "API ID は必須です。自分のアカウントでリクエストするには、API hash と StringSession も入力してください。ページを再読み込みしても、このタブ内に設定が保持されます。",
+  "TL namespace: {value}.": "TL 名前空間: {value}。",
+  "Value of TL type `{value}`.": "TL 型 `{value}` の値。",
+  "Telegram Client API method. This card shows its TL arguments and response.": "Telegram クライアント API のメソッドです。このカードには TL の引数とレスポンスが表示されます。"
 }

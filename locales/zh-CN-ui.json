@@ -187,5 +187,8 @@
   "Review the parameters before sending the request.": "发送请求前请检查参数。",
   "Star on GitHub ↗": "在 GitHub 上加星 ↗",
   "GitHub stars help other developers discover the project.": "GitHub 星标能帮助其他开发者发现此项目。",
-  "API ID is required. Add both API hash and StringSession to call as your account. This tab remembers these settings across reloads.": "必须填写 API ID。要以你的账号发送请求，请同时填写 API hash 和 StringSession。刷新页面后，这些设置仍保留在当前标签页中。"
+  "API ID is required. Add both API hash and StringSession to call as your account. This tab remembers these settings across reloads.": "必须填写 API ID。要以你的账号发送请求，请同时填写 API hash 和 StringSession。刷新页面后，这些设置仍保留在当前标签页中。",
+  "TL namespace: {value}.": "TL 命名空间：{value}。",
+  "Value of TL type `{value}`.": "TL 类型 `{value}` 的值。",
+  "Telegram Client API method. This card shows its TL arguments and response.": "Telegram 客户端 API 方法。此卡片展示其 TL 参数和响应。"
 }

@@ -93,5 +93,8 @@
   "Review the parameters before sending the request.": "Check di parameters before you send di request.",
   "Star on GitHub ↗": "Give am star for GitHub ↗",
   "GitHub stars help other developers discover the project.": "GitHub stars dey help other developers find dis project.",
-  "API ID is required. Add both API hash and StringSession to call as your account. This tab remembers these settings across reloads.": "You must enter API ID. To send request with your account, enter both API hash and StringSession. Dis tab go keep di settings when you reload di page."
+  "API ID is required. Add both API hash and StringSession to call as your account. This tab remembers these settings across reloads.": "You must enter API ID. To send request with your account, enter both API hash and StringSession. Dis tab go keep di settings when you reload di page.",
+  "TL namespace: {value}.": "TL namespace: {value}.",
+  "Value of TL type `{value}`.": "Value of TL type `{value}`.",
+  "Telegram Client API method. This card shows its TL arguments and response.": "Telegram Client API method. Dis card show di TL arguments and response."
 }

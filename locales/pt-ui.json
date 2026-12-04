@@ -187,5 +187,8 @@
   "Review the parameters before sending the request.": "Confira os parâmetros antes de enviar a solicitação.",
   "Star on GitHub ↗": "Dar uma estrela no GitHub ↗",
   "GitHub stars help other developers discover the project.": "As estrelas no GitHub ajudam outros desenvolvedores a encontrar o projeto.",
-  "API ID is required. Add both API hash and StringSession to call as your account. This tab remembers these settings across reloads.": "O API ID é obrigatório. Para fazer solicitações pela sua conta, informe também o API hash e a StringSession. Esta aba mantém as configurações ao recarregar a página."
+  "API ID is required. Add both API hash and StringSession to call as your account. This tab remembers these settings across reloads.": "O API ID é obrigatório. Para fazer solicitações pela sua conta, informe também o API hash e a StringSession. Esta aba mantém as configurações ao recarregar a página.",
+  "TL namespace: {value}.": "Namespace TL: {value}.",
+  "Value of TL type `{value}`.": "Valor do tipo TL `{value}`.",
+  "Telegram Client API method. This card shows its TL arguments and response.": "Método da API cliente do Telegram. Este cartão mostra seus argumentos e sua resposta TL."
 }

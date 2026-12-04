@@ -38,5 +38,8 @@
   "Review the parameters before sending the request.": "راجع المعلمات قبل ما تبعت الطلب.",
   "Star on GitHub ↗": "حط نجمة على GitHub ↗",
   "GitHub stars help other developers discover the project.": "النجوم على GitHub بتساعد مطورين تانيين يلاقوا المشروع.",
-  "API ID is required. Add both API hash and StringSession to call as your account. This tab remembers these settings across reloads.": "لازم تدخل API ID. عشان تبعت طلبات من حسابك، اكتب كمان API hash وStringSession. الإعدادات بتفضل محفوظة في التبويب ده لما تعيد تحميل الصفحة."
+  "API ID is required. Add both API hash and StringSession to call as your account. This tab remembers these settings across reloads.": "لازم تدخل API ID. عشان تبعت طلبات من حسابك، اكتب كمان API hash وStringSession. الإعدادات بتفضل محفوظة في التبويب ده لما تعيد تحميل الصفحة.",
+  "TL namespace: {value}.": "نطاق أسماء TL: {value}.",
+  "Value of TL type `{value}`.": "قيمة من نوع TL `{value}`.",
+  "Telegram Client API method. This card shows its TL arguments and response.": "طريقة في واجهة عميل Telegram. البطاقة بتعرض وسائط TL والرد."
 }
