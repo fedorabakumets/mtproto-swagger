@@ -66,6 +66,8 @@ h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spa
   text-wrap: wrap;
 }
 .intro p { margin: 8px 0 0; color: var(--muted); line-height: 1.5; text-wrap: pretty; }
+/* Подпись о поддержке остаётся второстепенной рядом с описанием. */
+.intro .project-support { font-size: 14px; }
 .intro-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 20px; }
 .intro-actions p { margin: 0; font-size: 14px; max-width: 46ch; }
 .intro-actions button {

@@ -50,6 +50,9 @@
     document.title = 'Telegram MTProto methods';
     document.querySelector('.skip-link').textContent = 'Skip to methods';
     document.querySelector('nav').setAttribute('aria-label', 'Documentation sources');
+    // Подписи поддержки проекта следуют языку навигации.
+    document.getElementById('github-star').textContent = 'Star on GitHub ↗';
+    document.querySelector('.project-support').textContent = 'GitHub stars help other developers discover the project.';
     document.getElementById('official-link').textContent = 'Telegram documentation ↗';
     document.getElementById('page-title').textContent = 'Telegram Client API';
     document.querySelector('.intro > p').textContent = 'OpenAPI reference for the Telegram client API. Browse methods by category to see arguments, response types, RPC errors and links to the official documentation.';
