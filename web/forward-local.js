@@ -6,11 +6,13 @@
   const sessionKey = 'mtproto-swagger:browser-session';
   let credentials = restoreCredentials();
 
-  /** Проверяет формат ключей из формы или хранилища вкладки. */
-  function validCredentials(values) {
-    return values && /^[1-9][0-9]{0,9}$/.test(values.api_id)
-      && Number(values.api_id) <= 2147483647 && /^[a-f0-9]{32}$/i.test(values.api_hash)
-      && /^1(?:[A-Za-z0-9_-]{351}|[A-Za-z0-9_-]{367})=$/.test(values.session);
+  /** Возвращает имя первого поля с неверным форматом. */
+  function invalidCredential(values) {
+    if (!values || !/^[1-9][0-9]{0,9}$/.test(values.api_id) || Number(values.api_id) > 2147483647) return 'api_id';
+    if (!/^[a-f0-9]{32}$/i.test(values.api_hash)) return 'api_hash';
+    const session = typeof values.session === 'string' ? values.session : '';
+    if (direct ? !direct.normalizeSession(session) : !/^1(?:[A-Za-z0-9_-]{351}|[A-Za-z0-9_-]{367})=$/.test(session)) return 'session';
+    return '';
   }
 
   /** Восстанавливает ключи только для прямого подключения к Telegram. */
@@ -18,7 +20,7 @@
     if (!direct) return undefined;
     try {
       const values = JSON.parse(sessionStorage.getItem(sessionKey));
-      return validCredentials(values) ? values : undefined;
+      return invalidCredential(values) ? undefined : values;
     } catch {
       return undefined;
     }
@@ -74,6 +76,11 @@
     : en
     ? 'Credentials stay in this tab until reload or disconnect. They are sent to the server only when you confirm a call.'
     : 'Ключи остаются в памяти вкладки до обновления или отключения. Сервер получает их только при подтверждённом вызове.';
+  if (direct) {
+    const sessionInput = authForm.elements.namedItem('session');
+    sessionInput.removeAttribute('maxlength');
+    sessionInput.parentElement.firstChild.textContent = 'Telethon / Teleproto StringSession ';
+  }
   authForm.querySelector('[type=submit]').textContent = 'Authorize';
   const closeAuth = authForm.querySelector('[type=button]');
   closeAuth.textContent = en ? 'Close' : 'Закрыть';
@@ -103,10 +110,14 @@
     event.preventDefault();
     const values = Object.fromEntries(new FormData(authForm));
     for (const name of Object.keys(values)) values[name] = values[name].trim();
-    if (!validCredentials(values)) {
-      authStatus.textContent = en ? 'Check API ID, API hash and StringSession.' : 'Проверьте API ID, API hash и StringSession.';
+    const invalid = invalidCredential(values);
+    if (invalid) {
+      const field = invalid === 'api_id' ? 'API ID' : invalid === 'api_hash' ? 'API hash' : 'StringSession';
+      authStatus.textContent = en ? 'Invalid format: ' + field + '.' : 'Неверный формат поля «' + field + '».';
+      authForm.elements.namedItem(invalid).focus();
       return;
     }
+    if (direct) values.session = direct.normalizeSession(values.session);
     updateCredentials(values);
     authDialog.close();
   });

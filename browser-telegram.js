@@ -3,6 +3,29 @@ import bigInt from 'big-integer';
 import { Api, TelegramClient } from 'teleproto';
 import { StringSession } from 'teleproto/sessions';
 
+/**
+ * Проверяет структуру Telethon и Teleproto и восстанавливает заполнение Base64.
+ * @param value - Строка сессии из формы.
+ * @returns Нормализованная строка или пустое значение.
+ */
+function normalizeSession(value) {
+  const clean = value.replace(/\s/g, '');
+  if (!/^1[A-Za-z0-9+/_-]{340,484}={0,2}$/.test(clean)) return '';
+  const payload = clean.slice(1).replace(/=+$/, '');
+  const padded = payload.padEnd(Math.ceil(payload.length / 4) * 4, '=');
+  try {
+    const bytes = atob(padded.replace(/-/g, '+').replace(/_/g, '/'));
+    const addressLength = bytes.length - 259;
+    const nativeLength = bytes.charCodeAt(1) * 256 + bytes.charCodeAt(2);
+    const validLength = addressLength === 4 || addressLength === 16 || addressLength === nativeLength + 2;
+    if (!validLength || bytes.charCodeAt(0) < 1 || bytes.charCodeAt(0) > 5) return '';
+    const session = new StringSession('1' + padded);
+    return session.serverAddress && session.port ? '1' + padded : '';
+  } catch {
+    return '';
+  }
+}
+
 /** Создаёт клиент, который использует браузерный WebSocket. */
 function createClient({ api_id, api_hash, session }) {
   return new TelegramClient(new StringSession(session), Number(api_id), api_hash, {
@@ -80,4 +103,4 @@ async function call(credentials, method, fields) {
   }
 }
 
-window.mtprotoBrowser = { call, requestClass };
+window.mtprotoBrowser = { call, requestClass, normalizeSession };
