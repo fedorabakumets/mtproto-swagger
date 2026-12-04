@@ -127,6 +127,12 @@ h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spa
   color: var(--blue);
 }
 
+/* На широком экране разделяет ссылки и переключатель языка. */
+@media (min-width: 1050px) {
+  .masthead nav { justify-content: center; column-gap: 20px; }
+  .language-select { width: 168px; padding-inline: 12px; }
+}
+
 /* На телефоне ссылки занимают отдельную строку, язык остаётся рядом с названием. */
 @media (max-width: 760px) {
   .masthead-inner { grid-template-columns: minmax(0, 1fr) auto; }
