@@ -323,3 +323,20 @@ h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spa
 .swagger-ui .mtproto-inline-fields[hidden],
 .swagger-ui .mtproto-inline-fields .local-method-fields[hidden],
 .swagger-ui .mtproto-inline-fields:not([data-json]) + textarea { display: none; }
+
+
+/* Подтверждение браузерного вызова располагается внутри карточки. */
+.swagger-ui .mtproto-inline-confirm {
+  position: static;
+  width: auto;
+  max-width: none;
+  margin: 0 20px 16px;
+  padding: 12px 16px;
+  color: var(--ink);
+  background: var(--surface);
+}
+.swagger-ui .mtproto-inline-confirm h2 {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+.swagger-ui .mtproto-inline-confirm [role=status] { font-family: ui-monospace, Consolas, monospace; }

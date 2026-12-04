@@ -326,7 +326,10 @@
   clear();
   back.addEventListener('click', () => dialog.close());
   dialog.addEventListener('cancel', event => { if (sending) event.preventDefault(); });
-  dialog.addEventListener('close', clear);
+  dialog.addEventListener('close', () => {
+    clear();
+    if (direct) document.body.append(dialog);
+  });
 
   /**
    * Показывает аргументы перед отправкой запроса в Telegram.
@@ -522,11 +525,16 @@
       if (!operation.isConnected || dialog.open || authDialog.open) return;
       method = name;
       operationCard = operation;
-      dialogTitle.textContent = name;
+      dialogTitle.textContent = en ? 'Confirm request' : 'Подтверждение запроса';
       clear();
       fieldList.hidden = true;
       previewRequest(request);
-      dialog.showModal();
+      back.textContent = en ? 'Cancel' : 'Отмена';
+      const actions = operation.querySelector('.execute-wrapper, .opblock-body > .btn-group');
+      if (!actions) return;
+      actions.after(dialog);
+      dialog.classList.add('mtproto-inline-confirm');
+      dialog.show();
     } catch (error) {
       const alert = document.createElement('p');
       alert.className = 'mtproto-input-error';
@@ -601,7 +609,9 @@
   if (direct) {
     root.addEventListener('click', event => {
       const cancel = event.target.closest('.try-out__btn.cancel');
-      cancel?.closest('.opblock')?.querySelector('.mtproto-input-error')?.remove();
+      const cancelledCard = cancel?.closest('.opblock');
+      cancelledCard?.querySelector('.mtproto-input-error')?.remove();
+      if (cancelledCard?.contains(dialog) && !sending) dialog.close();
       const button = event.target.closest('button.execute');
       if (!button) return;
       event.preventDefault();
@@ -641,6 +651,7 @@
       else summary.append(key);
     }
     if (direct) {
+      if (dialog.open && !dialog.isConnected) dialog.close();
       for (const panel of root.querySelectorAll('.mtproto-inline-fields')) {
         const editor = panel.nextElementSibling;
         if (!editor || inlineEditors.get(editor)?.panel !== panel) panel.remove();
