@@ -190,5 +190,6 @@
   "API ID is required. Add both API hash and StringSession to call as your account. This tab remembers these settings across reloads.": "L’API ID est obligatoire. Pour envoyer des requêtes depuis votre compte, renseignez aussi l’API hash et la StringSession. L’onglet conserve ces réglages après le rechargement de la page.",
   "TL namespace: {value}.": "Espace de noms TL : {value}.",
   "Value of TL type `{value}`.": "Valeur de type TL `{value}`.",
-  "Telegram Client API method. This card shows its TL arguments and response.": "Méthode de l’API client Telegram. Cette fiche présente ses arguments et sa réponse TL."
+  "Telegram Client API method. This card shows its TL arguments and response.": "Méthode de l’API client Telegram. Cette fiche présente ses arguments et sa réponse TL.",
+  "No official Telegram documentation page was found for this method.": "Aucune page officielle de Telegram n’a été trouvée pour cette méthode."
 }

@@ -5,6 +5,8 @@ import re
 from urllib.parse import quote
 from xml.etree import ElementTree as xml
 
+from catalog_locale import missing_telegram_docs
+
 BASE_URL = "https://fedorabakumets.github.io/mtproto-swagger/"
 PREVIEW_METHODS = {"users.getFullUser", "messages.sendMessage", "messages.forwardMessages"}
 RTL_LANGUAGES = {"ar", "arz", "ur"}
@@ -138,7 +140,7 @@ def render_method(operation, language, languages, ui):
     docs_label = "Документация Telegram" if language == "ru" else ui.get("Telegram documentation ↗", "Telegram documentation ↗")
     docs_link = (
         f'<p><a href="{escape(docs["url"])}">{escape(docs_label)}</a></p>'
-        if operation.get("x-telegram-audience") and docs.get("url") else ""
+        if docs.get("url") else f'<p>{escape(missing_telegram_docs(language, ui))}</p>'
     )
     content = f"""<p><a href="../">Telegram MTProto</a></p>
 <h1><code>{name}</code></h1>

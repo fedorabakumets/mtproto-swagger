@@ -122,7 +122,6 @@ def _catalog_operation(method: dict[str, Any], tag: str, constructors: dict[str,
         "tags": [tag],
         "summary": docs.get("summary") or _METHOD_CAPTIONS.get(name, name),
         "description": docs.get("description") or _CATALOG_DESCRIPTION,
-        "externalDocs": {"description": "Официальная документация Telegram", "url": f"https://core.telegram.org/method/{name}"},
         "x-tl-method": name,
         "x-tl-id": method.get("id"),
         "x-tl-result": response_type,
@@ -136,6 +135,11 @@ def _catalog_operation(method: dict[str, Any], tag: str, constructors: dict[str,
             },
         },
     }
+    if docs.get("has_official_page"):
+        operation["externalDocs"] = {
+            "description": "Официальная документация Telegram",
+            "url": f"https://core.telegram.org/method/{name}",
+        }
     fields = {}
     required = []
     for parameter in method.get("params", []):

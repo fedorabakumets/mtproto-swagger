@@ -17,4 +17,6 @@ def load_method_docs() -> dict[str, dict[str, Any]]:
             docs[name] = {**previous, **entry, "parameters": {
                 **previous.get("parameters", {}), **entry.get("parameters", {}),
             }}
+            if filename == "official-method-docs.json":
+                docs[name]["has_official_page"] = True
     return docs

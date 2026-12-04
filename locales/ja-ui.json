@@ -41,5 +41,6 @@
   "API ID is required. Add both API hash and StringSession to call as your account. This tab remembers these settings across reloads.": "API ID は必須です。自分のアカウントでリクエストするには、API hash と StringSession も入力してください。ページを再読み込みしても、このタブ内に設定が保持されます。",
   "TL namespace: {value}.": "TL 名前空間: {value}。",
   "Value of TL type `{value}`.": "TL 型 `{value}` の値。",
-  "Telegram Client API method. This card shows its TL arguments and response.": "Telegram クライアント API のメソッドです。このカードには TL の引数とレスポンスが表示されます。"
+  "Telegram Client API method. This card shows its TL arguments and response.": "Telegram クライアント API のメソッドです。このカードには TL の引数とレスポンスが表示されます。",
+  "No official Telegram documentation page was found for this method.": "このメソッドに対応する Telegram 公式ドキュメントのページは見つかりませんでした。"
 }

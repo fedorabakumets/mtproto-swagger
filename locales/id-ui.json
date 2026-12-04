@@ -190,5 +190,6 @@
   "API ID is required. Add both API hash and StringSession to call as your account. This tab remembers these settings across reloads.": "API ID wajib diisi. Untuk mengirim permintaan atas nama akun Anda, isi juga API hash dan StringSession. Tab ini menyimpan pengaturan saat halaman dimuat ulang.",
   "TL namespace: {value}.": "Ruang nama TL: {value}.",
   "Value of TL type `{value}`.": "Nilai bertipe TL `{value}`.",
-  "Telegram Client API method. This card shows its TL arguments and response.": "Metode API Klien Telegram. Kartu ini menampilkan argumen dan respons TL."
+  "Telegram Client API method. This card shows its TL arguments and response.": "Metode API Klien Telegram. Kartu ini menampilkan argumen dan respons TL.",
+  "No official Telegram documentation page was found for this method.": "Tidak ditemukan halaman dokumentasi resmi Telegram untuk metode ini."
 }

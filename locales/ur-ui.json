@@ -190,5 +190,6 @@
   "API ID is required. Add both API hash and StringSession to call as your account. This tab remembers these settings across reloads.": "API ID لازمی ہے۔ اپنے اکاؤنٹ سے درخواست بھیجنے کے لیے API hash اور StringSession دونوں درج کریں۔ صفحہ دوبارہ لوڈ کرنے پر بھی یہ ترتیبات اسی ٹیب میں محفوظ رہتی ہیں۔",
   "TL namespace: {value}.": "TL نیم اسپیس: {value}۔",
   "Value of TL type `{value}`.": "TL قسم `{value}` کی قدر۔",
-  "Telegram Client API method. This card shows its TL arguments and response.": "Telegram کلائنٹ API کا طریقہ۔ یہ کارڈ اس کے TL آرگیومنٹس اور جواب دکھاتا ہے۔"
+  "Telegram Client API method. This card shows its TL arguments and response.": "Telegram کلائنٹ API کا طریقہ۔ یہ کارڈ اس کے TL آرگیومنٹس اور جواب دکھاتا ہے۔",
+  "No official Telegram documentation page was found for this method.": "اس طریقے کے لیے Telegram کی سرکاری دستاویزات میں کوئی الگ صفحہ نہیں ملا۔"
 }

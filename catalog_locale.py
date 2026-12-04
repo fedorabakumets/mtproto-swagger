@@ -73,8 +73,16 @@ def _body_field_table(body, english, ui):
     return "\n".join(lines)
 
 
+def missing_telegram_docs(language, ui):
+    """Возвращает локализованную пометку об отсутствии подтверждённой страницы."""
+    key = "No official Telegram documentation page was found for this method."
+    return "Для этого метода не найдена отдельная страница в документации Telegram." if language == "ru" else ui.get(key, key)
+
+
 def _append_telegram_docs(operation, english, ui):
     """Добавляет аудиторию и ссылки из структурированных данных Telegram."""
+    if not operation.get("externalDocs"):
+        operation["description"] += "\n\n" + missing_telegram_docs("en" if english else "ru", ui)
     audience = {
         "user": ("Telegram users only.", "Только пользователи Telegram."),
         "bot": ("Telegram bots only.", "Только боты Telegram."),

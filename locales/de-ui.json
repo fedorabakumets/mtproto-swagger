@@ -190,5 +190,6 @@
   "API ID is required. Add both API hash and StringSession to call as your account. This tab remembers these settings across reloads.": "Die API ID ist erforderlich. Gib auch den API hash und die StringSession an, um Anfragen über dein Konto zu senden. Dieser Tab behält die Einstellungen beim Neuladen.",
   "TL namespace: {value}.": "TL-Namensraum: {value}.",
   "Value of TL type `{value}`.": "Wert des TL-Typs `{value}`.",
-  "Telegram Client API method. This card shows its TL arguments and response.": "Methode der Telegram-Client-API. Diese Karte zeigt ihre TL-Argumente und die Antwort."
+  "Telegram Client API method. This card shows its TL arguments and response.": "Methode der Telegram-Client-API. Diese Karte zeigt ihre TL-Argumente und die Antwort.",
+  "No official Telegram documentation page was found for this method.": "Für diese Methode wurde keine eigene Seite in der offiziellen Telegram-Dokumentation gefunden."
 }
