@@ -274,8 +274,8 @@
     }
   }
 
-  /** Убирает HTML-список только после того, как готова интерактивная область. */
-  function replaceCatalogPreview() {
+  /** Переносит ссылки на страницы методов под интерактивный каталог, когда Swagger готов. */
+  function moveCatalogPreview() {
     const preview = document.getElementById('catalog-preview');
     if (!preview) return;
     const root = document.getElementById('swagger-ui');
@@ -284,7 +284,12 @@
       observer.disconnect();
       document.querySelector('.skip-link').setAttribute('href', '#swagger-ui');
       if (preview.contains(document.activeElement)) root.focus({ preventScroll: true });
-      preview.remove();
+      const directory = document.createElement('details');
+      const heading = document.createElement('summary');
+      heading.textContent = preview.getAttribute('aria-label');
+      directory.append(heading);
+      root.after(directory);
+      directory.append(preview);
     });
     observer.observe(root, { childList: true, subtree: true });
   }
@@ -319,7 +324,7 @@
       tagLabels = spec['x-tag-labels'] ?? {};
       localizeDeepLink(spec);
       if (!english) localizeSwagger();
-      replaceCatalogPreview();
+      moveCatalogPreview();
       const swagger = window.SwaggerUIBundle({
         spec,
         dom_id: '#swagger-ui',
