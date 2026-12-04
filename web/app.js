@@ -231,6 +231,22 @@
     }
     meta.textContent = items.join(' · ');
     meta.hidden = false;
+    if (window.mtprotoBrowser) {
+      const description = document.querySelector('.intro > p');
+      const countLabel = document.createElement('strong');
+      countLabel.textContent = count + ' ' + methods;
+      const layer = document.createElement('strong');
+      layer.textContent = Number.isInteger(spec['x-telegram-layer'])
+        ? (english ? 'TL layer ' : 'слой TL ') + spec['x-telegram-layer'] : '';
+      description.replaceChildren(
+        english ? 'Telegram Client API Swagger is interactive OpenAPI ' + spec.openapi + ' documentation for '
+          : 'Telegram Client API Swagger — интерактивная документация клиентского API Telegram в формате OpenAPI ' + spec.openapi + '. В справочнике ',
+        countLabel,
+        ...(layer.textContent ? [' (', layer, ')'] : []),
+        english ? '. Methods are grouped by topic. Each card shows parameter types, required fields, response schemas and codes, and links to official documentation. Use Try it out to edit and run a request from the page.'
+          : '. Методы сгруппированы по темам. В каждой карточке есть типы параметров, обязательные поля, схемы и коды ответов, а также ссылка на официальную документацию. Через Try it out («Попробовать») можно заполнить параметры и выполнить запрос прямо на странице.'
+      );
+    }
   }
 
   /**
