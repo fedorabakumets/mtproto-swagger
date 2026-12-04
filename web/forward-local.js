@@ -146,6 +146,14 @@
         description.textContent = property.description.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
         row.append(description);
       }
+      // Браузерный вызов профиля принимает короткое имя собственного аккаунта.
+      const selfProfile = direct && method === 'users.getFullUser' && name === 'id';
+      if (selfProfile) {
+        const hint = document.createElement('small');
+        hint.textContent = en ? 'Enter me for your own profile, or provide an InputUser object.'
+          : 'Введите me для своего профиля или укажите объект InputUser.';
+        row.append(hint);
+      }
       const complex = ['array', 'object'].includes(property.type);
       const control = document.createElement(property.type === 'boolean' ? 'select' : complex || name === 'message' ? 'textarea' : 'input');
       control.name = name;
@@ -156,6 +164,7 @@
         if (!required.has(name)) control.options[0].text = en ? 'Omit' : 'Не передавать';
       } else {
         control.placeholder = complex ? (property.type === 'array' ? '[…]' : '{"_": "…"}') : name;
+        if (selfProfile) control.placeholder = 'me';
         if (control.tagName === 'TEXTAREA') control.rows = 2;
         if (['integer', 'number'].includes(property.type)) control.inputMode = 'decimal';
       }
@@ -173,7 +182,7 @@
         item.append(toggle);
       }
       fieldList.append(item);
-      return { control, empty, kind, property };
+      return { control, empty, kind, property, selfProfile };
     });
     if (!rows.length) fieldList.textContent = en ? 'This method takes no arguments.' : 'У метода нет аргументов.';
   }
@@ -184,20 +193,29 @@
    */
   function readFields() {
     const values = [];
-    for (const { control, empty, kind, property } of fields) {
+    for (const { control, empty, kind, property, selfProfile } of fields) {
       const raw = control.value;
       if (raw === '' && !control.required && !empty?.checked && kind === 'string') {
         if (empty) continue;
       } else if (raw === '' && !control.required) continue;
       const parse = ['boolean', 'integer', 'number', 'array', 'object'].includes(property.type);
       try {
-        const value = kind === 'string' && empty?.checked ? '' : parse ? JSON.parse(raw) : raw;
+        let value = selfProfile && raw.trim() === 'me' ? 'me'
+          : kind === 'string' && empty?.checked ? '' : parse ? JSON.parse(raw) : raw;
+        if (selfProfile && value === 'me') value = { _: 'inputUserSelf' };
+        if (selfProfile && (typeof value?._ !== 'string' || !value._)) {
+          throw new Error();
+        }
         if (property.type === 'integer' && !Number.isInteger(value)) throw new Error();
         if (property.type === 'number' && !Number.isFinite(value)) throw new Error();
         if (property.type === 'array' && !Array.isArray(value)) throw new Error();
         if (property.type === 'object' && (!value || Array.isArray(value) || typeof value !== 'object')) throw new Error();
         values.push([control.name, value]);
       } catch {
+        if (selfProfile) {
+          throw new Error(en ? 'Enter me or an InputUser object with a "_" field.'
+            : 'Введите me или укажите объект InputUser с полем «_».');
+        }
         throw new Error((en ? 'Check the value of ' : 'Проверьте значение поля ') + control.name + '.');
       }
     }
