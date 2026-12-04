@@ -1,6 +1,6 @@
 # Telegram MTProto Swagger
 
-[English](README.en.md) · [简体中文](README.zh-CN.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · [Русский](README.md) · [Deutsch](README.de.md) · **日本語** · [Naijá](README.pcm.md) · [مصري](README.arz.md)
+[English](README.md) · [简体中文](README.zh-CN.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · [Русский](README.ru.md) · [Deutsch](README.de.md) · **日本語** · [Naijá](README.pcm.md) · [مصري](README.arz.md)
 
 Telegram クライアント API（MTProto）の対話型 Swagger リファレンスです。TL レイヤー 225 の 783 メソッドを検索し、引数、レスポンス、RPC エラー、公式ドキュメントを確認できます。
 

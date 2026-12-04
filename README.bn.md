@@ -1,6 +1,6 @@
 # Telegram MTProto Swagger
 
-[English](README.en.md) · [简体中文](README.zh-CN.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · **বাংলা** · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · [Русский](README.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Naijá](README.pcm.md) · [مصري](README.arz.md)
+[English](README.md) · [简体中文](README.zh-CN.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · **বাংলা** · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · [Русский](README.ru.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Naijá](README.pcm.md) · [مصري](README.arz.md)
 
 **টেলিগ্রাম ক্লায়েন্ট API (MTProto)** এর জন্য ইন্টারেক্টিভ সোয়াগার রেফারেন্স। অনুসন্ধান, পরামিতি বর্ণনা, প্রতিক্রিয়া স্কিমা এবং RPC ত্রুটি সহ TL স্তর 225 থেকে 783 টি পদ্ধতি ব্রাউজ করুন। ইন্টারফেসটি ইংরেজি এবং রাশিয়ান ভাষায় উপলব্ধ।
 

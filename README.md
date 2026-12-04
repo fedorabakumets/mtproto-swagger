@@ -1,38 +1,35 @@
 # Telegram MTProto Swagger
 
-[English](README.en.md) · [简体中文](README.zh-CN.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · **Русский** · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Naijá](README.pcm.md) · [مصري](README.arz.md)
+**English** · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Naijá](README.pcm.md) · [مصري](README.arz.md)
 
-Интерактивный Swagger-справочник **клиентского API Telegram (MTProto)**. В каталоге 783 метода слоя TL 225, поиск по методам, описания параметров, схемы ответа и RPC-ошибки.
+Explore the Telegram **Client API (MTProto)** in Swagger UI. Browse 899 methods from TL layer 236, inspect their schemas and RPC errors, and run requests directly from your browser.
 
-[Открыть Swagger](https://fedorabakumets.github.io/mtproto-swagger/) · [OpenAPI JSON](https://fedorabakumets.github.io/mtproto-swagger/openapi-ru.json) · [Сообщить об ошибке](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
+[Open Swagger](https://fedorabakumets.github.io/mtproto-swagger/?lang=en) · [Try users.getFullUser](https://fedorabakumets.github.io/mtproto-swagger/methods/en/users.getFullUser/) · [OpenAPI JSON](https://fedorabakumets.github.io/mtproto-swagger/openapi-en.json)
 
-## Как пользоваться
+![Swagger demo showing a Telegram request and its response](docs/swagger-demo.gif)
 
-- Открой карточку метода, чтобы посмотреть типы TL, обязательные поля, ответы и ссылки на документацию Telegram.
-- Для вызова нажми **Authorize** и введи свои `api_id`, `api_hash` и авторизованную Telethon `StringSession`. Затем нажми **«Попробовать»**, заполни параметры и проверь JSON перед подтверждением.
-- В разделе **«Ответы»** появятся HTTP-статус, JSON, заголовки и копируемый пример для PowerShell. 64-битные значения TL `long` передаются строками, чтобы браузер сохранял точность.
+## Try a method
 
-Данные подключения хранятся в памяти открытой вкладки. При подтверждении вызова браузер передаёт их HTTP-адаптеру, который обращается к Telegram через Telethon. Доступность конкретного вызова зависит от версии Telethon, типа аккаунта и его прав. Проект независимый.
+1. Open a method and select **Try it out**.
+2. Configure your **API ID** through **Authorize**. To call Telegram as your account, also provide your API hash and an authorized StringSession.
+3. Fill in the parameters and click **Execute**. The **Responses** section shows the request, Telegram response, and any RPC error.
 
-## Локальный запуск
+On GitHub Pages, the browser connects directly to Telegram through WebSocket. Connection settings stay in the current tab's session storage and can be cleared using **Disconnect**. The reference and examples are available without signing in.
 
-```powershell
-python -m pip install telethon==1.46.0
-python server.py
+## Run locally
+
+```sh
+npm ci
+npm run build:pages
+python -m http.server 8771 --bind 127.0.0.1 --directory pages-dist
 ```
 
-Открой [Swagger на localhost](http://127.0.0.1:8766/). Справочник работает без Telegram-сессии. Для обновления снимка документации используются `fetch_schema.py` и `fetch_method_docs.py`.
+Open [Swagger on localhost](http://127.0.0.1:8771/?lang=en). The preview build includes three static method pages for each language. Use `npm run build:pages:full` to generate all method pages and the sitemap.
 
-## Источники
+## Project links
 
-- [Схема Telegram TL](https://core.telegram.org/schema)
-- [Методы клиентского API Telegram](https://core.telegram.org/methods)
-- [Telethon Raw API](https://docs.telethon.dev/en/stable/concepts/full-api.html)
-- [Teleproto TL 236](https://github.com/sanyok12345/teleproto/blob/f59adf0c34c4e2f02a95d29d78375b154aa9ef23/teleproto_generator/static/tl/api.tl)
+- [Discussions](https://github.com/fedorabakumets/mtproto-swagger/discussions) · [Releases](https://github.com/fedorabakumets/mtproto-swagger/releases)
+- [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [License](LICENSE)
+- [Telegram Client API](https://core.telegram.org/api) · [Teleproto](https://github.com/sanyok12345/teleproto)
 
-
-## Статический справочник
-
-После `npm ci` команда `npm run build:pages` собирает Swagger и по три карточки методов для каждого языка в `pages-dist/`. Для просмотра запусти `python -m http.server 8771 --bind 127.0.0.1 --directory pages-dist` и открой [список языков статического справочника](http://127.0.0.1:8771/methods/).
-
-Команда `npm run build:pages:full` собирает все страницы методов и `sitemap.xml`. Эту же команду использует GitHub Actions.
+This is an independent project. Bundled third-party materials retain their respective licenses and notices, including [Swagger UI](vendor/LICENSE).
