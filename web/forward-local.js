@@ -387,8 +387,16 @@
       }
       return;
     }
-    const request = { method, request: pending };
-    const card = operationCard;
+    await executeRequest({ method, request: pending }, operationCard);
+  });
+
+  /**
+   * Выполняет вызов и выводит результат в карточке метода.
+   * @param request - Имя метода и аргументы.
+   * @param card - Карточка операции Swagger.
+   * @param button - Кнопка браузерного вызова.
+   */
+  async function executeRequest(request, card, button) {
     if (!credentials) {
       dialog.close();
       openAuthorize();
@@ -399,6 +407,7 @@
     const activeCredentials = credentials;
     clear();
     sending = true;
+    if (button) button.disabled = true;
     submit.disabled = back.disabled = true;
     result.textContent = en ? 'Running…' : 'Выполняем…';
     try {
@@ -408,7 +417,7 @@
         let rpcCode = null;
         const addresses = new Set();
         try {
-          data = { result: await direct.call(activeCredentials, method, request.request, url => addresses.add(url)) };
+          data = { result: await direct.call(activeCredentials, request.method, request.request, url => addresses.add(url)) };
         } catch (error) {
           ok = false;
           rpcCode = direct.rpcCode(error);
@@ -456,8 +465,9 @@
     } finally {
       sending = false;
       submit.disabled = back.disabled = false;
+      if (button) button.disabled = false;
     }
-  });
+  }
 
   const root = document.getElementById('swagger-ui');
   /**
@@ -490,12 +500,12 @@
   }
 
   /**
-   * Читает JSON из штатного редактора Swagger и открывает подтверждение.
+   * Читает параметры из редактора Swagger и выполняет браузерный вызов.
    * @param operation - Карточка операции Swagger.
    * @param name - Идентификатор метода TL.
-   * @returns Обещание завершения предпросмотра.
+   * @param button - Кнопка выполнения в карточке.
    */
-  async function previewInline(operation, name) {
+  async function executeInline(operation, name, button) {
     if (sending || dialog.open || authDialog.open) return;
     const body = operation.querySelector('.opblock-section-request-body textarea.body-param__text');
     operation.querySelector('.mtproto-input-error')?.remove();
@@ -519,19 +529,8 @@
       if (missing.length) {
         throw new Error((en ? 'Required fields: ' : 'Заполните обязательные поля: ') + missing.join(', '));
       }
-      if (!operation.isConnected || dialog.open || authDialog.open) return;
-      method = name;
-      operationCard = operation;
-      dialogTitle.textContent = en ? 'Confirm request' : 'Подтверждение запроса';
-      clear();
-      fieldList.hidden = true;
-      previewRequest(request);
-      back.textContent = en ? 'Cancel' : 'Отмена';
-      const actions = operation.querySelector('.execute-wrapper, .opblock-body > .btn-group');
-      if (!actions) return;
-      actions.after(dialog);
-      dialog.classList.add('mtproto-inline-confirm');
-      dialog.show();
+      if (!operation.isConnected || !button.isConnected || sending || dialog.open || authDialog.open) return;
+      await executeRequest({ method: name, request }, operation, button);
     } catch (error) {
       const alert = document.createElement('p');
       alert.className = 'mtproto-input-error';
@@ -602,13 +601,12 @@
     button.setAttribute('aria-label', button.title);
   }
 
-  // Штатный Execute открывает подтверждение и не запускает HTTP-запрос Swagger.
+  // Штатный Execute запускает прямой вызов MTProto.
   if (direct) {
     root.addEventListener('click', event => {
       const cancel = event.target.closest('.try-out__btn.cancel');
       const cancelledCard = cancel?.closest('.opblock');
       cancelledCard?.querySelector('.mtproto-input-error')?.remove();
-      if (cancelledCard?.contains(dialog) && !sending) dialog.close();
       const button = event.target.closest('button.execute');
       if (!button) return;
       event.preventDefault();
@@ -617,7 +615,7 @@
       const link = operation?.querySelector('.opblock-summary-path a');
       const name = link && decodeURIComponent(link.hash.split('/').pop());
       if (name && /^[A-Za-z][A-Za-z0-9_.]*$/.test(name) && direct.requestClass(name)) {
-        void previewInline(operation, name);
+        void executeInline(operation, name, button);
       }
     }, true);
   }
