@@ -186,5 +186,6 @@
   "Interactive reference for the Telegram Client API ({catalog}). Browse methods by topic to see parameter types, required fields, response schemas and codes, and links to official documentation. Use Try it out to edit and run requests on this page.": "مرجع تفاعلي لواجهة عميل Telegram ({catalog}). الطرق مرتبة حسب الموضوع، وتعرض أنواع المعلمات والحقول الإلزامية ومخططات الاستجابة ورموزها وروابط التوثيق الرسمي. استخدم «جرّب» لتعديل الطلب وتنفيذه من هذه الصفحة.",
   "Review the parameters before sending the request.": "راجع المعلمات قبل إرسال الطلب.",
   "Star on GitHub ↗": "أضف نجمة على GitHub ↗",
-  "GitHub stars help other developers discover the project.": "تساعد النجوم على GitHub المطورين الآخرين في العثور على المشروع."
+  "GitHub stars help other developers discover the project.": "تساعد النجوم على GitHub المطورين الآخرين في العثور على المشروع.",
+  "API ID is required. Add both API hash and StringSession to call as your account. This tab remembers these settings across reloads.": "معرّف API ‏(API ID) مطلوب. لإرسال الطلبات من حسابك، أدخل أيضًا API hash وStringSession. تحتفظ علامة التبويب بهذه الإعدادات بعد إعادة تحميل الصفحة."
 }

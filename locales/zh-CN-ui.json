@@ -186,5 +186,6 @@
   "Interactive reference for the Telegram Client API ({catalog}). Browse methods by topic to see parameter types, required fields, response schemas and codes, and links to official documentation. Use Try it out to edit and run requests on this page.": "Telegram 客户端 API 的交互式参考文档（{catalog}）。方法按主题分组，每项均列出参数类型、必填字段、响应架构和状态码，以及官方文档链接。点击“试用”即可在本页编辑并执行请求。",
   "Review the parameters before sending the request.": "发送请求前请检查参数。",
   "Star on GitHub ↗": "在 GitHub 上加星 ↗",
-  "GitHub stars help other developers discover the project.": "GitHub 星标能帮助其他开发者发现此项目。"
+  "GitHub stars help other developers discover the project.": "GitHub 星标能帮助其他开发者发现此项目。",
+  "API ID is required. Add both API hash and StringSession to call as your account. This tab remembers these settings across reloads.": "必须填写 API ID。要以你的账号发送请求，请同时填写 API hash 和 StringSession。刷新页面后，这些设置仍保留在当前标签页中。"
 }

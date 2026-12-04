@@ -186,5 +186,6 @@
   "Interactive reference for the Telegram Client API ({catalog}). Browse methods by topic to see parameter types, required fields, response schemas and codes, and links to official documentation. Use Try it out to edit and run requests on this page.": "Referensi interaktif API Klien Telegram ({catalog}). Metode dikelompokkan berdasarkan topik dan menampilkan jenis parameter, kolom wajib, skema dan kode respons, serta tautan ke dokumentasi resmi. Pilih “Coba” untuk mengedit dan menjalankan permintaan dari halaman ini.",
   "Review the parameters before sending the request.": "Periksa parameter sebelum mengirim permintaan.",
   "Star on GitHub ↗": "Beri bintang di GitHub ↗",
-  "GitHub stars help other developers discover the project.": "Bintang di GitHub membantu pengembang lain menemukan proyek ini."
+  "GitHub stars help other developers discover the project.": "Bintang di GitHub membantu pengembang lain menemukan proyek ini.",
+  "API ID is required. Add both API hash and StringSession to call as your account. This tab remembers these settings across reloads.": "API ID wajib diisi. Untuk mengirim permintaan atas nama akun Anda, isi juga API hash dan StringSession. Tab ini menyimpan pengaturan saat halaman dimuat ulang."
 }

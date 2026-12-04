@@ -37,5 +37,6 @@
   "Interactive reference for the Telegram Client API ({catalog}). Browse methods by topic to see parameter types, required fields, response schemas and codes, and links to official documentation. Use Try it out to edit and run requests on this page.": "Telegram クライアント API の対話型リファレンス（{catalog}）です。メソッドはトピック別に整理され、パラメーターの型、必須項目、レスポンスのスキーマとコード、公式ドキュメントへのリンクを確認できます。「試す」からこのページでリクエストを編集して実行できます。",
   "Review the parameters before sending the request.": "送信する前にリクエストのパラメーターを確認してください。",
   "Star on GitHub ↗": "GitHub でスターを付ける ↗",
-  "GitHub stars help other developers discover the project.": "GitHub のスターは、他の開発者がこのプロジェクトを見つける助けになります。"
+  "GitHub stars help other developers discover the project.": "GitHub のスターは、他の開発者がこのプロジェクトを見つける助けになります。",
+  "API ID is required. Add both API hash and StringSession to call as your account. This tab remembers these settings across reloads.": "API ID は必須です。自分のアカウントでリクエストするには、API hash と StringSession も入力してください。ページを再読み込みしても、このタブ内に設定が保持されます。"
 }
