@@ -156,6 +156,8 @@
   function executionPlugin(system) {
     return {
       wrapComponents: {
+        /** Оставляет заголовок страницы единственным H1, исключая скрытый заголовок Swagger. */
+        InfoContainer: () => () => null,
         liveResponse: (Original) => class MtprotoLiveResponse extends Original {
           /** Отображает ответ MTProto штатным компонентом JSON без полей HTTP. */
           render() {
