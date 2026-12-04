@@ -133,7 +133,7 @@
   }
 
   /**
-   * Включает Try it out только у явной операции чтения профиля.
+   * Включает штатную кнопку для операций, доступных в выбранном режиме.
    * @returns Плагин контейнера операций Swagger UI.
    */
   function executionPlugin() {
@@ -150,7 +150,9 @@
             const catalogOnly = props.op?.getIn(['operation', 'x-catalog-only']);
             return Original.prototype.mapStateToProps(state, {
               ...props,
-              allowTryItOut: catalogOnly !== true && props.path === demoPath && props.method === 'post',
+              allowTryItOut: props.method === 'post' && (
+                window.mtprotoBrowser ? Boolean(props.op?.getIn(['operation', 'operationId'])) : catalogOnly !== true && props.path === demoPath
+              ),
             });
           }
         },
@@ -165,7 +167,7 @@
    */
   function allowDemoRequest(request) {
     const url = new URL(request.url, window.location.origin);
-    if (url.origin !== window.location.origin || url.pathname !== demoPath || request.method?.toUpperCase() !== 'POST') {
+    if (window.mtprotoBrowser || url.origin !== window.location.origin || url.pathname !== demoPath || request.method?.toUpperCase() !== 'POST') {
       throw new Error('В Swagger доступна только локальная проверка чтения профиля.');
     }
     return request;

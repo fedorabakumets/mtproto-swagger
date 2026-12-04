@@ -57,7 +57,10 @@ def main():
             continue
         source = path.read_text(encoding="utf-8")
         if path.name == "index.html":
-            source = source.replace('src="/session-check.js" defer', 'src="./browser-telegram.js" defer')
+            source = source.replace(
+                '<script src="/app.js" defer></script>\n  <script src="/session-check.js" defer></script>',
+                '<script src="./browser-telegram.js" defer></script>\n  <script src="/app.js" defer></script>',
+            )
             source = "\n".join(line for line in source.splitlines() if 'id="session-open"' not in line)
             source = source.replace('src="/', 'src="./').replace('href="/', 'href="./')
             # Версия ресурса меняется вместе с файлом, даже если браузер сохранил предыдущую сборку.
@@ -71,7 +74,6 @@ def main():
                                     "'./openapi-' + document.documentElement.lang + '.json'")
         if path.name == "app.js":
             source = source.replace("'/api/users/get-full-user'", "'/catalog/users.getFullUser'")
-            source = source.replace("supportedSubmitMethods: ['post']", "supportedSubmitMethods: []")
             source = source.replace("Click Try it out, then Execute. By default, the server returns a demo profile without connecting to Telegram.",
                                     "Review the parameters before confirming a request.")
             source = source.replace("    document.documentElement.lang = language;", """    document.documentElement.lang = language;

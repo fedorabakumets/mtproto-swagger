@@ -409,6 +409,50 @@
   });
 
   const root = document.getElementById('swagger-ui');
+  /**
+   * Открывает форму параметров для выбранной операции.
+   * @param operation - Карточка операции Swagger.
+   * @param name - Идентификатор метода TL.
+   */
+  async function openMethod(operation, name) {
+    if (!credentials) {
+      authDialog.showModal();
+      return;
+    }
+    method = name;
+    operationCard = operation;
+    dialogTitle.textContent = name;
+    fieldList.replaceChildren();
+    clear();
+    dialog.showModal();
+    submit.disabled = true;
+    result.textContent = en ? 'Loading fields…' : 'Загружаем поля…';
+    try {
+      const schema = await loadSchema(name);
+      if (!dialog.open || method !== name) return;
+      renderFields(schema);
+      result.textContent = '';
+      submit.disabled = false;
+    } catch (error) {
+      if (dialog.open && method === name) result.textContent = error.message || (en ? 'Could not load fields.' : 'Не удалось загрузить поля.');
+    }
+  }
+
+  // Штатная кнопка передаёт управление форме MTProto перед обработкой Swagger.
+  if (direct) {
+    root.addEventListener('click', event => {
+      const button = event.target.closest('.try-out__btn');
+      if (!button) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const operation = button.closest('.opblock');
+      const link = operation?.querySelector('.opblock-summary-path a');
+      const name = link && decodeURIComponent(link.hash.split('/').pop());
+      if (name && /^[A-Za-z][A-Za-z0-9_.]*$/.test(name) && direct.requestClass(name)) {
+        void openMethod(operation, name);
+      }
+    }, true);
+  }
   new MutationObserver(() => {
     for (const summary of root.querySelectorAll('.opblock-summary:not(:has(> .local-method-authorize))')) {
       const key = document.createElement('button');
@@ -425,6 +469,7 @@
       if (expand) expand.before(key);
       else summary.append(key);
     }
+    if (direct) return;
     for (const body of root.querySelectorAll('.opblock-body:not(:has(.local-forward-open))')) {
       const operation = body.closest('.opblock');
       const link = operation?.querySelector('.opblock-summary-path a');
@@ -437,33 +482,7 @@
       button.textContent = name === 'users.getFullUser'
         ? (en ? 'Try with session' : 'Попробовать с сессией')
         : (en ? 'Try it out' : 'Попробовать');
-      if (direct && !direct.requestClass(name)) {
-        button.disabled = true;
-        button.title = en ? 'Unavailable in Teleproto' : 'Недоступно в Teleproto';
-      }
-      button.addEventListener('click', async () => {
-        if (!credentials) {
-          authDialog.showModal();
-          return;
-        }
-        method = name;
-        operationCard = operation;
-        dialogTitle.textContent = name;
-        fieldList.replaceChildren();
-        clear();
-        dialog.showModal();
-        submit.disabled = true;
-        result.textContent = en ? 'Loading fields…' : 'Загружаем поля…';
-        try {
-          const schema = await loadSchema(name);
-          if (!dialog.open || method !== name) return;
-          renderFields(schema);
-          result.textContent = '';
-          submit.disabled = false;
-        } catch (error) {
-          if (dialog.open && method === name) result.textContent = error.message || (en ? 'Could not load fields.' : 'Не удалось загрузить поля.');
-        }
-      });
+      button.addEventListener('click', () => openMethod(operation, name));
       const header = body.querySelector('.opblock-section-request-body > .opblock-section-header');
       if (header) header.append(button);
       else body.prepend(button);
