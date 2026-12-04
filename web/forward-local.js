@@ -190,8 +190,8 @@
       const selfProfile = direct && method === 'users.getFullUser' && name === 'id';
       if (selfProfile) {
         const hint = document.createElement('small');
-        hint.textContent = en ? 'Enter me for your own profile, or provide an InputUser object.'
-          : 'Введите me для своего профиля или укажите объект InputUser.';
+        hint.textContent = en ? 'Enter me for your own profile, or paste the JSON example from this method.'
+          : 'Введите me для своего профиля или вставьте JSON из примера метода.';
         row.append(hint);
       }
       const complex = ['array', 'object'].includes(property.type);
@@ -242,6 +242,11 @@
       try {
         let value = selfProfile && raw.trim() === 'me' ? 'me'
           : kind === 'string' && empty?.checked ? '' : parse ? JSON.parse(raw) : raw;
+        // Пример из карточки содержит всё тело запроса, включая внешнее поле id.
+        if (selfProfile && value && typeof value === 'object'
+            && Object.keys(value).length === 1 && Object.hasOwn(value, 'id')) {
+          value = value.id;
+        }
         if (selfProfile && value === 'me') value = { _: 'inputUserSelf' };
         if (selfProfile && (typeof value?._ !== 'string' || !value._)) {
           throw new Error();
