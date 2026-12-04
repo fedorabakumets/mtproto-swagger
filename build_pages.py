@@ -9,7 +9,7 @@ import shutil
 from urllib.parse import quote
 
 from catalog_locale import localized_spec
-from method_pages import BASE_URL, PREVIEW_METHODS, method_pages, reset_method_pages, write_languages, write_sitemap
+from method_pages import BASE_URL, PREVIEW_METHODS, method_pages, reset_method_pages, seo_metadata, write_languages, write_sitemap
 from tl_catalog import build_spec
 
 
@@ -63,7 +63,7 @@ def main():
         if dictionary.exists():
             ui = json.loads(dictionary.read_text(encoding="utf-8"))
             shutil.copyfile(dictionary, target / f"locale-{language}.json")
-        previews[language] = render_catalog_preview(localized, language, ui, args.full)
+        previews[language] = (render_catalog_preview(localized, language, ui, args.full), ui)
         sitemap.extend(method_pages(target, localized, language, languages, ui, args.full))
     write_languages(target, languages)
     if args.full:
@@ -103,7 +103,7 @@ def main():
             )
         if path.name == "index.html":
             source = render_browser_shell(source, spec, layer)
-            write_catalog_homes(target, source, previews)
+            write_catalog_homes(target, source, previews, spec, layer, languages)
             continue
         (target / path.name).write_text(source, encoding="utf-8")
     (target / ".nojekyll").touch()
@@ -157,17 +157,43 @@ def render_catalog_preview(spec, language, ui, full):
     return f'<section id="catalog-preview" aria-label="{escape(label)}">\n{sections}\n</section>'
 
 
-def write_catalog_homes(target, source, previews):
+def home_metadata(spec, layer, language, ui):
+    """Локализует заголовок и краткое описание главной из словаря интерфейса."""
+    if language == "ru":
+        return (
+            f"Telegram Client API Swagger — OpenAPI {spec['openapi']} · Слой TL {layer}",
+            f"Интерактивный справочник клиентского API Telegram. Слой TL {layer}, схемы параметров и ответов, запуск запросов в Swagger.",
+        )
+    title = "Telegram Client API Swagger — OpenAPI {version} · {count} methods"
+    intro = ("Interactive reference for the Telegram Client API ({catalog}). Browse methods by topic to see "
+             "parameter types, required fields, response schemas and codes, and links to official documentation. "
+             "Use Try it out to edit and run requests on this page.")
+    methods = f"{len(spec['paths'])} {ui.get('methods', 'methods')}"
+    catalog = f"{ui.get('TL Layer', 'TL Layer')} {layer} · {methods}"
+    before, after = ui.get(intro, intro).split("{catalog}", 1)
+    ending = re.match(r"[^.!?。।؟]*[.!?。।؟]", after)
+    description = before + catalog + (ending[0] if ending else after)
+    return ui.get(title, title).format(version=spec["openapi"], count=len(spec["paths"])), description
+
+
+def write_catalog_homes(target, source, previews, spec, layer, languages):
     """Записывает языковые HTML-версии с общими ресурсами Swagger."""
     names = {lang: "index.html" if lang == "ru" else f"index-{lang}.html" for lang in previews}
     addresses = {lang: BASE_URL if lang == "ru" else BASE_URL + name for lang, name in names.items()}
     alternate = "\n".join(
         f'<link rel="alternate" hreflang="{lang}" href="{address}">' for lang, address in addresses.items()
     )
-    for lang, preview in previews.items():
+    for lang, (preview, ui) in previews.items():
         direction = "rtl" if lang in {"ar", "arz", "ur"} else "ltr"
         html = source.replace('<html lang="ru">', f'<html lang="{lang}" dir="{direction}" data-static-catalog>')
-        metadata = f'<link rel="canonical" href="{addresses[lang]}">\n{alternate}'
+        title, description = home_metadata(spec, layer, lang, ui)
+        html = re.sub(r'  <meta name="description"[^>]+>\n', "", html, count=1)
+        if lang != "ru":
+            html = re.sub(r'<h1 id="page-title">.*?</h1>',
+                          lambda _: f'<h1 id="page-title">{escape(title)}</h1>', html, count=1)
+        title = f"{title} · {languages[lang]}"
+        html = re.sub(r"<title>[^<]*</title>", lambda _: f"<title>{escape(title)}</title>", html, count=1)
+        metadata = seo_metadata(title, description, addresses[lang]) + "\n" + alternate
         html = html.replace("</head>", metadata + "\n</head>", 1)
         html = html.replace('<div id="swagger-ui"', preview + '\n    <div id="swagger-ui"', 1)
         html = html.replace('href="#swagger-ui"', 'href="#catalog-preview"', 1)

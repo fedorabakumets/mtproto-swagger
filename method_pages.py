@@ -77,34 +77,35 @@ def layout(language, title, content, root, metadata=""):
 """
 
 
+def seo_metadata(title, description, canonical):
+    """Формирует единые метатеги поиска и предпросмотра ссылки."""
+    title, description, canonical = map(escape, (title, description, canonical))
+    return f"""<link rel="canonical" href="{canonical}">
+<meta name="description" content="{description}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Telegram Client API Swagger">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{description}">
+<meta property="og:url" content="{canonical}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{title}">
+<meta name="twitter:description" content="{description}">"""
+
+
 def method_metadata(operation, language, language_name, ui):
-    """Составляет метатеги из описания метода или его параметров и типа результата."""
+    """Формирует описание по сигнатуре метода с локализованными подписями."""
     name = operation["operationId"]
-    title = f"{name} · Telegram MTProto · {language_name}"
-    summary = operation["summary"]
-    description = operation["description"].split("\n\n", 1)[0]
-    fallback = (
-        "Метод клиентского API Telegram. Карточка описывает аргументы и ответ TL."
-        if language == "ru" else ui.get(
-            "Telegram Client API method. This card shows its TL arguments and response.",
-            "Telegram Client API method. This card shows its TL arguments and response.",
-        )
-    )
-    detail = description if description and description != fallback else ""
-    if not detail and summary != name:
-        detail = summary
-    if not detail:
-        response = "Ответ" if language == "ru" else ui.get("Response", ui.get("Responses", "Response"))
-        detail = f"{response} {operation['x-tl-result']}."
-        request = operation.get("requestBody", {}).get("content", {}).get("application/json", {})
-        fields = request.get("schema", {}).get("properties", {})
-        if fields:
-            parameters = "Параметры" if language == "ru" else ui.get("Parameters", "Parameters")
-            names = ", ".join(f"{field}: {schema.get('x-tl-type', schema['type'])}"
-                              for field, schema in list(fields.items())[:3])
-            detail += f" {parameters} {names}."
-    detail = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", detail).replace(chr(96), "").replace("**", "")
-    detail = " ".join(detail.split())
+    reference = "Справочник MTProto" if language == "ru" else ui.get("MTProto reference", "MTProto reference")
+    title = f"{name} · {reference} · {language_name}"
+    response = "Ответ" if language == "ru" else ui.get("Response", ui.get("Responses", "Response"))
+    detail = f"{response}: {operation['x-tl-result']}."
+    request = operation.get("requestBody", {}).get("content", {}).get("application/json", {})
+    fields = request.get("schema", {}).get("properties", {})
+    if fields:
+        parameters = "Параметры" if language == "ru" else ui.get("Parameters", "Parameters")
+        names = ", ".join(f"{field}: {schema.get('x-tl-type', schema['type'])}"
+                          for field, schema in list(fields.items())[:3])
+        detail = f"{parameters}: {names}. {detail}"
     description = f"{name} · {language_name} — {detail}"
     if len(description) > 250:
         description = description[:249].rstrip() + "…"
@@ -124,13 +125,7 @@ def render_method(operation, language, languages, ui):
     alternate = "\n".join(
         f'<link rel="alternate" hreflang="{lang}" href="{method_url(lang, name)}">' for lang in languages
     )
-    metadata = f"""<link rel="canonical" href="{canonical}">
-{alternate}
-<meta name="description" content="{escape(meta_description)}">
-<meta property="og:type" content="website">
-<meta property="og:title" content="{escape(title)}">
-<meta property="og:description" content="{escape(meta_description)}">
-<meta property="og:url" content="{canonical}">"""
+    metadata = seo_metadata(title, meta_description, canonical) + "\n" + alternate
     label = "Открыть в Swagger" if language == "ru" else ui.get("Open Swagger", "Open Swagger")
     translations = " · ".join(
         f'<a lang="{lang}" href="../../{lang}/{name}/">{escape(text)}</a>' for lang, text in languages.items()
