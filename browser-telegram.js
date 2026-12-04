@@ -1,6 +1,6 @@
 /** @fileoverview Прямое подключение к Telegram для статической версии Swagger. */
 import bigInt from 'big-integer';
-import { Api, TelegramClient } from 'teleproto';
+import { Api, TelegramClient, WebSocketTransport } from 'teleproto';
 import { StringSession } from 'teleproto/sessions';
 
 /**
@@ -26,9 +26,21 @@ function normalizeSession(value) {
   }
 }
 
-/** Создаёт клиент, который использует браузерный WebSocket. */
-function createClient({ api_id, api_hash, session }) {
+/**
+ * Создаёт клиент и сообщает адреса открытых сокетов Telegram.
+ * @param credentials - Данные сессии из памяти вкладки.
+ * @param onConnect - Обработчик адреса WebSocket.
+ * @returns Клиент Teleproto.
+ */
+function createClient({ api_id, api_hash, session }, onConnect) {
+  const transport = new WebSocketTransport();
+  transport.webSocket = (url, protocols) => {
+    const socket = new WebSocket(url, protocols);
+    socket.addEventListener('open', () => onConnect?.(socket.url), { once: true });
+    return socket;
+  };
   return new TelegramClient(new StringSession(session), Number(api_id), api_hash, {
+    transport,
     connectionRetries: 1,
     requestRetries: 1,
     autoReconnect: false,
@@ -88,13 +100,14 @@ function normalize(value) {
  * @param credentials - Данные сессии из памяти вкладки.
  * @param method - Имя метода TL.
  * @param fields - Аргументы из предпросмотра.
+ * @param onConnect - Обработчик адреса открытого WebSocket.
  * @returns Ответ Telegram.
  */
-async function call(credentials, method, fields) {
+async function call(credentials, method, fields, onConnect) {
   const Request = requestClass(method);
   if (!Request) throw new Error('This method is unavailable in Teleproto.');
   const request = new Request(prepare(fields));
-  const client = createClient(credentials);
+  const client = createClient(credentials, onConnect);
   try {
     await client.connect();
     return normalize(await client.invoke(request));

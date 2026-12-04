@@ -375,17 +375,26 @@
       if (direct) {
         let data;
         let ok = true;
+        const addresses = new Set();
         try {
-          data = { result: await direct.call(activeCredentials, method, request.request) };
+          data = { result: await direct.call(activeCredentials, method, request.request, url => addresses.add(url)) };
         } catch (error) {
           ok = false;
           data = { error: error.errorMessage ?? error.message };
         }
         const publicData = redact(data, secrets);
         const publicRequest = redact(request, secrets);
-        if (!showResponse(card, {
-          direct: true, request: publicRequest, response: { ok }, data: publicData, english: en,
-        })) {
+        if (window.showSwaggerMtprotoResponse && card?.isConnected) {
+          window.showSwaggerMtprotoResponse({
+            request: publicRequest, addresses: redact([...addresses], secrets), ok, data: publicData,
+          });
+          dialog.close();
+          requestAnimationFrame(() => {
+            const panel = card.querySelector('.mtproto-live-response');
+            panel?.focus({ preventScroll: true });
+            panel?.scrollIntoView({ block: 'nearest' });
+          });
+        } else {
           result.textContent = JSON.stringify({ ...publicRequest, ...publicData }, null, 2);
         }
         return;

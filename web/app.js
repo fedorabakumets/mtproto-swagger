@@ -136,9 +136,38 @@
    * Включает штатную кнопку для операций, доступных в выбранном режиме.
    * @returns Плагин контейнера операций Swagger UI.
    */
-  function executionPlugin() {
+  function executionPlugin(system) {
     return {
       wrapComponents: {
+        liveResponse: (Original) => class MtprotoLiveResponse extends Original {
+          /** Отображает ответ MTProto штатным компонентом JSON без полей HTTP. */
+          render() {
+            const { response, getComponent, getConfigs } = this.props;
+            const mtproto = response.get('mtproto');
+            if (!mtproto) return super.render();
+
+            const element = system.React.createElement;
+            const ResponseBody = getComponent('responseBody');
+            const HighlightCode = getComponent('HighlightCode', true);
+            const addresses = mtproto.get('addresses').join('\n');
+            const label = mtproto.get('ok')
+              ? (english ? 'Telegram response' : 'Ответ Telegram')
+              : (english ? 'Telegram call failed' : 'Ошибка вызова Telegram');
+
+            return element('div', { className: 'mtproto-live-response', tabIndex: -1 },
+              element('h4', null, english ? 'Request' : 'Запрос'),
+              element(HighlightCode, {
+                language: 'json', canCopy: true,
+              }, mtproto.get('request')),
+              addresses && element('div', { className: 'request-url' },
+                element('h4', null, english ? 'Connection URL (WSS)' : 'Адрес подключения (WSS)'),
+                element('pre', { className: 'microlight' }, addresses)),
+              element('h4', null, label),
+              element(ResponseBody, {
+                content: mtproto.get('body'), contentType: 'application/json', getComponent, getConfigs,
+              }));
+          }
+        },
         OperationContainer: (Original) => class ProfileOperationContainer extends Original {
           /**
            * Сохраняет отображение состояния Swagger и ограничивает кнопку запуска.
@@ -227,6 +256,19 @@
         requestInterceptor: allowDemoRequest,
         plugins: [executionPlugin],
       });
+      // Записывает результат в ту же карточку, которую использует штатный Execute.
+      if (window.mtprotoBrowser) {
+        window.showSwaggerMtprotoResponse = ({ request, addresses, ok, data }) => {
+          swagger.specActions.setResponse('/catalog/' + request.method, 'post', {
+            mtproto: {
+              request: JSON.stringify(request, null, 2),
+              addresses,
+              ok,
+              body: JSON.stringify(data, null, 2),
+            },
+          });
+        };
+      }
       shortcut.disabled = false;
       shortcut.addEventListener('click', () => {
         swagger.layoutActions.updateFilter(demoPath);
