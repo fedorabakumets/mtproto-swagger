@@ -29,6 +29,10 @@
    */
   function setupLanguage() {
     document.documentElement.lang = language;
+    const masthead = document.querySelector('.masthead');
+    new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--masthead-offset', (masthead.offsetHeight + 12) + 'px');
+    }).observe(masthead);
     document.getElementById('openapi-link').href = specUrl;
     languageSelect.value = language;
     document.documentElement.dir = ['ar', 'arz', 'ur'].includes(language) ? 'rtl' : 'ltr';
@@ -48,7 +52,7 @@
     document.querySelector('nav').setAttribute('aria-label', 'Documentation sources');
     document.getElementById('official-link').textContent = 'Telegram documentation ↗';
     document.getElementById('page-title').textContent = 'Telegram Client API';
-    document.querySelector('.intro > p:not(.catalog-meta)').textContent = 'OpenAPI reference for the Telegram client API. Browse methods by category to see arguments, response types, RPC errors and links to the official documentation.';
+    document.querySelector('.intro > p').textContent = 'OpenAPI reference for the Telegram client API. Browse methods by category to see arguments, response types, RPC errors and links to the official documentation.';
     shortcut.firstChild.textContent = 'Open ';
     document.querySelector('.intro-actions p').textContent = 'Click Try it out, then Execute. By default, the server returns a demo profile without connecting to Telegram.';
     status.textContent = 'Loading methods…';
@@ -223,7 +227,7 @@
       : { one: 'метод', few: 'метода', many: 'методов', other: 'методов' }[new Intl.PluralRules('ru').select(count)];
     const items = ['OpenAPI ' + spec.openapi, count + ' ' + (ui[methods] ?? methods)];
     if (Number.isInteger(spec['x-telegram-layer'])) {
-      items.push((english ? (ui['TL Layer'] ?? 'TL Layer') + ' ' : 'Слой TL ') + spec['x-telegram-layer']);
+      items.unshift((english ? (ui['TL Layer'] ?? 'TL Layer') + ' ' : 'Слой TL ') + spec['x-telegram-layer']);
     }
     meta.textContent = items.join(' · ');
     meta.hidden = false;

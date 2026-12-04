@@ -82,12 +82,12 @@ def main():
     document.querySelector('.intro-actions p').textContent = 'Перед отправкой проверьте параметры запроса.';""")
             source = source.replace(
                 "OpenAPI reference for the Telegram client API. Browse methods by category to see arguments, response types, RPC errors and links to the official documentation.",
-                "Open any method card to see its parameters and responses. To try a method, connect a session with Authorize and click Try it out. Requests go directly from this tab to Telegram.",
+                "Explore the Telegram client API by topic. Each method shows parameter types, required fields, response schemas, RPC errors, and links to the official documentation. Use Try it out to edit a request and Authorize to run it directly from your browser.",
             )
         if path.name == "index.html":
             source = source.replace(
                 "Справочник клиентского API Telegram в формате OpenAPI. В карточках методов есть аргументы, типы ответов, RPC-ошибки и ссылки на официальную документацию.",
-                "Раскройте любую карточку, чтобы посмотреть параметры и ответы. Чтобы проверить метод, подключите сессию через Authorize и нажмите «Попробовать». Запрос уйдёт напрямую из вкладки в Telegram.",
+                "Интерактивный справочник клиентского API Telegram. Методы сгруппированы по темам. В карточках указаны типы параметров, обязательные поля, схемы ответов, RPC-ошибки и ссылки на документацию Telegram. Кнопка «Попробовать» открывает редактор запроса, а Authorize подключает сессию для выполнения вызова прямо из браузера.",
             )
         (target / path.name).write_text(source, encoding="utf-8")
     (target / ".nojekyll").touch()

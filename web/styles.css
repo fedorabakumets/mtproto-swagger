@@ -32,7 +32,17 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .skip-link:focus { transform: none; }
 
-.masthead { border-bottom: 1px solid var(--border); background: var(--surface); }
+/* Липкая навигация оставляет место для карточки при переходе по якорю. */
+html { scroll-padding-block-start: var(--masthead-offset, 80px); }
+.masthead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.masthead-identity { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
+.catalog-meta { color: var(--blue); font-size: 13px; font-weight: 600; }
 .masthead-inner {
   display: flex;
   min-height: 64px;
@@ -48,7 +58,6 @@ nav { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; line-heigh
 .intro { padding-block: 48px 24px; }
 h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spacing: -.04em; text-wrap: balance; }
 .intro p { margin: 8px 0 0; color: var(--muted); line-height: 1.5; text-wrap: pretty; }
-.intro .catalog-meta { color: var(--blue); font-size: 15px; font-weight: 600; }
 .intro-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 20px; }
 .intro-actions p { margin: 0; font-size: 14px; max-width: 46ch; }
 .intro-actions button {
