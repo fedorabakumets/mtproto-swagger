@@ -181,5 +181,10 @@
   "method": "方法",
   "methods": "方法",
   "required": "必填",
-  "﻿Mobile Protocol: Detailed Description": "﻿移动协议：详细说明"
+  "﻿Mobile Protocol: Detailed Description": "﻿移动协议：详细说明",
+  "Telegram Client API Swagger — OpenAPI {version} · {count} methods": "Telegram 客户端 API Swagger — OpenAPI {version} · {count} 个方法",
+  "Interactive reference for the Telegram Client API ({catalog}). Browse methods by topic to see parameter types, required fields, response schemas and codes, and links to official documentation. Use Try it out to edit and run requests on this page.": "Telegram 客户端 API 的交互式参考文档（{catalog}）。方法按主题分组，每项均列出参数类型、必填字段、响应架构和状态码，以及官方文档链接。点击“试用”即可在本页编辑并执行请求。",
+  "Review the parameters before sending the request.": "发送请求前请检查参数。",
+  "Star on GitHub ↗": "在 GitHub 上加星 ↗",
+  "GitHub stars help other developers discover the project.": "GitHub 星标能帮助其他开发者发现此项目。"
 }

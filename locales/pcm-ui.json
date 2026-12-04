@@ -87,5 +87,10 @@
   "methods": "methods",
   "method": "method",
   "TL Layer": "TL Layer",
-  "Language": "Language"
+  "Language": "Language",
+  "Telegram Client API Swagger — OpenAPI {version} · {count} methods": "Swagger for Telegram Client API — OpenAPI {version} · {count} methods",
+  "Interactive reference for the Telegram Client API ({catalog}). Browse methods by topic to see parameter types, required fields, response schemas and codes, and links to official documentation. Use Try it out to edit and run requests on this page.": "Interactive guide for Telegram Client API ({catalog}). We group di methods by topic. Each method show parameter types, fields wey you must fill, response schemas and codes, plus links to di official docs. Use “Try am” to edit and run request for dis page.",
+  "Review the parameters before sending the request.": "Check di parameters before you send di request.",
+  "Star on GitHub ↗": "Give am star for GitHub ↗",
+  "GitHub stars help other developers discover the project.": "GitHub stars dey help other developers find dis project."
 }

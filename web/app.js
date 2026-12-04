@@ -237,22 +237,19 @@
     meta.textContent = items.join(' · ');
     meta.hidden = false;
     if (window.mtprotoBrowser) {
-      document.getElementById('page-title').textContent =
-        'Telegram Client API Swagger — OpenAPI ' + spec.openapi + (english ? ' for ' : ' для ') + count + ' ' + methods;
+      const title = 'Telegram Client API Swagger — OpenAPI {version} · {count} methods';
+      const localizedTitle = english ? (ui[title] ?? title)
+        : 'Telegram Client API Swagger — OpenAPI {version} для {count} ' + methods;
+      document.getElementById('page-title').textContent = localizedTitle
+        .replace('{version}', spec.openapi).replace('{count}', count);
       const description = document.querySelector('.intro > p');
-      const countLabel = document.createElement('strong');
-      countLabel.textContent = count + ' ' + methods;
-      const layer = document.createElement('strong');
-      layer.textContent = Number.isInteger(spec['x-telegram-layer'])
-        ? (english ? 'TL layer ' : 'слой TL ') + spec['x-telegram-layer'] : '';
-      description.replaceChildren(
-        english ? 'Telegram Client API Swagger is interactive OpenAPI ' + spec.openapi + ' documentation for '
-          : 'Telegram Client API Swagger — интерактивная документация клиентского API Telegram в формате OpenAPI ' + spec.openapi + '. В справочнике ',
-        countLabel,
-        ...(layer.textContent ? [' (', layer, ')'] : []),
-        english ? '. Methods are grouped by topic. Each card shows parameter types, required fields, response schemas and codes, and links to official documentation. Use Try it out to edit and run a request from the page.'
-          : '. Методы сгруппированы по темам. В каждой карточке есть типы параметров, обязательные поля, схемы и коды ответов, а также ссылка на официальную документацию. Через Try it out («Попробовать») можно заполнить параметры и выполнить запрос прямо на странице.'
-      );
+      const detail = 'Interactive reference for the Telegram Client API ({catalog}). Browse methods by topic to see parameter types, required fields, response schemas and codes, and links to official documentation. Use Try it out to edit and run requests on this page.';
+      const localizedDetail = english ? (ui[detail] ?? detail)
+        : 'Интерактивная документация клиентского API Telegram ({catalog}). Методы сгруппированы по темам. В карточках указаны типы параметров, обязательные поля, схемы и коды ответов и ссылки на официальную документацию. Нажмите «Попробовать», чтобы заполнить параметры и выполнить запрос на странице.';
+      const summary = document.createElement('strong');
+      summary.textContent = items.slice().reverse().join(' · ');
+      const [before, after] = localizedDetail.split('{catalog}');
+      description.replaceChildren(before, summary, after);
     }
   }
 

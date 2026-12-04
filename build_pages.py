@@ -77,7 +77,7 @@ def main():
         if path.name == "app.js":
             source = source.replace("'/api/users/get-full-user'", "'/catalog/users.getFullUser'")
             source = source.replace("Click Try it out, then Execute. By default, the server returns a demo profile without connecting to Telegram.",
-                                    "Review the parameters before confirming a request.")
+                                    "Review the parameters before sending the request.")
             source = source.replace("    document.documentElement.lang = language;", """    document.documentElement.lang = language;
     document.querySelector('.intro-actions p').textContent = 'Перед отправкой проверьте параметры запроса.';""")
             source = source.replace(

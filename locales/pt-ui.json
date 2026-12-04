@@ -181,5 +181,10 @@
   "method": "método",
   "methods": "métodos",
   "required": "obrigatório",
-  "﻿Mobile Protocol: Detailed Description": "Protocolo móvel: descrição detalhada"
+  "﻿Mobile Protocol: Detailed Description": "Protocolo móvel: descrição detalhada",
+  "Telegram Client API Swagger — OpenAPI {version} · {count} methods": "Swagger da API cliente do Telegram — OpenAPI {version} · {count} métodos",
+  "Interactive reference for the Telegram Client API ({catalog}). Browse methods by topic to see parameter types, required fields, response schemas and codes, and links to official documentation. Use Try it out to edit and run requests on this page.": "Referência interativa da API cliente do Telegram ({catalog}). Os métodos são agrupados por tema e mostram tipos de parâmetros, campos obrigatórios, esquemas e códigos de resposta e links para a documentação oficial. Clique em «Experimentar» para editar e executar uma solicitação nesta página.",
+  "Review the parameters before sending the request.": "Confira os parâmetros antes de enviar a solicitação.",
+  "Star on GitHub ↗": "Dar uma estrela no GitHub ↗",
+  "GitHub stars help other developers discover the project.": "As estrelas no GitHub ajudam outros desenvolvedores a encontrar o projeto."
 }

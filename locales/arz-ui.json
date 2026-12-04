@@ -32,5 +32,10 @@
   "Language": "اللغة",
   "Yes": "أيوه",
   "No": "لأ",
-  "OpenAPI reference for the Telegram client API. Browse methods by category to see arguments, response types, RPC errors and links to the official documentation.": "ده دليل Swagger تفاعلي لـ Telegram Client API (MTProto). تقدر تدور في 783 طريقة من طبقة TL 225 وتشوف الحقول والردود وأخطاء RPC وروابط التوثيق."
+  "OpenAPI reference for the Telegram client API. Browse methods by category to see arguments, response types, RPC errors and links to the official documentation.": "ده دليل Swagger تفاعلي لـ Telegram Client API (MTProto). تقدر تدور في 783 طريقة من طبقة TL 225 وتشوف الحقول والردود وأخطاء RPC وروابط التوثيق.",
+  "Telegram Client API Swagger — OpenAPI {version} · {count} methods": "Swagger لواجهة عميل Telegram — OpenAPI {version} · {count} طريقة",
+  "Interactive reference for the Telegram Client API ({catalog}). Browse methods by topic to see parameter types, required fields, response schemas and codes, and links to official documentation. Use Try it out to edit and run requests on this page.": "مرجع تفاعلي لواجهة عميل Telegram ({catalog}). الطرق مترتبة حسب الموضوع، وكل طريقة فيها أنواع المعلمات والحقول المطلوبة ومخططات الرد وأكواده وروابط التوثيق الرسمي. اضغط «جرّب» عشان تعدّل الطلب وتشغّله من الصفحة دي.",
+  "Review the parameters before sending the request.": "راجع المعلمات قبل ما تبعت الطلب.",
+  "Star on GitHub ↗": "حط نجمة على GitHub ↗",
+  "GitHub stars help other developers discover the project.": "النجوم على GitHub بتساعد مطورين تانيين يلاقوا المشروع."
 }
