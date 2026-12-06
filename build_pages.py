@@ -11,6 +11,7 @@ from urllib.parse import quote
 from catalog_locale import localized_spec
 from method_pages import BASE_URL, PREVIEW_METHODS, method_pages, reset_method_pages, seo_metadata, write_languages, write_sitemap
 from site_shell import render_site_shell
+from project_overview import overview_context, render_overview
 from tl_catalog import build_spec
 
 
@@ -58,6 +59,10 @@ def main():
     root = Path(__file__).parent
     target = root / "pages-dist"
     target.mkdir(exist_ok=True)
+    # Удаляем только известные артефакты старого интерфейса при повторной сборке.
+    for asset in ("app.js", "styles.css", "forward-local.js", "method-response.js", "session-check.js",
+                  "vendor/swagger-ui.css", "vendor/swagger-ui-bundle.js"):
+        (target / asset).unlink(missing_ok=True)
     schema, layer = read_tl(root / "teleproto-layer.tl")
     spec = build_spec(schema, include_demo=False)
     # Пример запроса собственного профиля использует тот же InputUser, что и форма.
@@ -138,15 +143,14 @@ def home_metadata(spec, layer, language, ui):
     return ui.get(title, title).format(version=spec["openapi"], count=len(spec["paths"])), description
 
 
-def render_home_overview(spec, layer, language, ui):
+def render_home_overview(spec, layer, language, ui, context):
     """Выводит локализованное вступление и навигацию до загрузки JavaScript."""
     title, description = home_metadata(spec, layer, language, ui)
     catalog_label = ui.get("All methods", ui.get("MTProto reference", "All methods"))
     actions = (f'<a class="primary" href="./methods/{escape(language)}/">{escape(catalog_label)}</a> '
                f'<a href="./openapi-{escape(language)}.json">OpenAPI JSON</a> '
                '<a href="https://github.com/fedorabakumets/mtproto-swagger">GitHub</a>')
-    return (f'<section class="catalog-overview"><h1>{escape(title)}</h1>'
-            f'<p class="lead">{escape(description)}</p><p class="overview-actions">{actions}</p></section>')
+    return render_overview(title, description, actions, language, context)
 
 
 def write_catalog_homes(target, template, previews, spec, layer, languages, full):
@@ -156,11 +160,12 @@ def write_catalog_homes(target, template, previews, spec, layer, languages, full
     alternate = "\n".join(
         f'<link rel="alternate" hreflang="{escape(lang)}" href="{escape(address)}">' for lang, address in addresses.items()
     )
+    context = overview_context()
     for lang, (preview, ui) in previews.items():
         title, description = home_metadata(spec, layer, lang, ui)
         title = f"{title} · {languages[lang]}"
         metadata = seo_metadata(title, description, addresses[lang]) + "\n" + alternate
-        overview = render_home_overview(spec, layer, lang, ui)
+        overview = render_home_overview(spec, layer, lang, ui, context)
         html = render_site_shell(template, "./", lang, title, metadata, overview=overview, ui=ui,
                                  catalog=preview, page="about", preview_methods=() if full else PREVIEW_METHODS)
         (target / names[lang]).write_text(html, encoding="utf-8")

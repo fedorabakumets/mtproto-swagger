@@ -89,6 +89,11 @@ function showResult(title, value, status = '', error = false) {
 
 /** Отображает подключение и хранит сессию до закрытия вкладки. */
 function updateAuth() {
+  const header = document.querySelector('.top .auth');
+  const action = prototypeText(credentials ? 'Settings' : 'Authorization');
+  header.querySelector('.header-label').textContent = action;
+  header.setAttribute('aria-label', action);
+  header.title = action;
   byId('auth-status').textContent = prototypeText(credentials?.session ? 'Session connected' : credentials ? 'API ID set' : 'Session not connected');
   const connection = document.querySelector('.connection');
   connection.toggleAttribute('data-connected', Boolean(credentials));
@@ -103,6 +108,8 @@ function updateAuth() {
 
 /** Показывает форму доступа, сохраняя введённый ранее идентификатор приложения. */
 function openAuth() {
+  byId('auth-title').textContent = prototypeText(credentials ? 'Connection settings' : 'Telegram authorization');
+  form.querySelector('[type=submit]').textContent = prototypeText(credentials ? 'Save changes' : 'Connect');
   form.elements.namedItem('api_id').value = credentials?.api_id ?? '';
   dialog.showModal();
 }
@@ -350,7 +357,12 @@ form.addEventListener('submit', event => {
   event.preventDefault();
   const values = Object.fromEntries(new FormData(form));
   for (const name of Object.keys(values)) values[name] = values[name].trim();
-  if (!validCredentials(values)) {
+  // Пустые секретные поля не стирают активную сессию при сохранении того же API ID.
+  if (values.api_id === credentials?.api_id && !values.api_hash && !values.session) {
+    dialog.close();
+    return;
+  }
+  if (!validCredentials(values) || (credentials?.session && !values.session)) {
     byId('auth-error').textContent = prototypeText('Check the API ID, API hash and StringSession format.');
     return;
   }
@@ -377,11 +389,11 @@ document.addEventListener('keydown', event => {
 byId('search').addEventListener('input', renderCatalog);
 byId('example').addEventListener('click', fillExample);
 byId('execute').addEventListener('click', execute);
-if (production) {
-  document.querySelector('.brand').href = aboutUrl(language);
-  if (byId('about-link')) byId('about-link').href = aboutUrl(language);
-  if (byId('all-methods-link')) byId('all-methods-link').href = allMethodsUrl(language);
-} else document.title = method + ' · Telegram MTProto';
+/** Сохраняет выбранный язык в навигации обеих версий общей оболочки. */
+document.querySelector('.brand').href = aboutUrl(language);
+byId('about-link').href = aboutUrl(language);
+byId('all-methods-link').href = allMethodsUrl(language);
+if (!production) document.title = method + ' · Telegram MTProto';
 languagePicker.value = language;
 languagePicker.addEventListener('change', () => location.assign(prototypeUrl(method, languagePicker.value)));
 window.addEventListener('pageshow', () => { languagePicker.value = language; });

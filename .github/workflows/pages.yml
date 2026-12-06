@@ -9,6 +9,7 @@ on:
       - 'build_pages.py'
       - 'method_pages.py'
       - 'site_shell.py'
+      - 'project_overview.py'
       - 'verify_pages.cjs'
       - 'catalog_locale.py'
       - 'tl_catalog.py'

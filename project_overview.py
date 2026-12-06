@@ -1,0 +1,56 @@
+"""@fileoverview Разметка сведений о проекте и версии опубликованного сайта."""
+from html import escape
+import json
+from pathlib import Path
+import re
+import subprocess
+
+
+ROOT = Path(__file__).parent
+REPO = "https://github.com/fedorabakumets/mtproto-swagger"
+
+
+def overview_context():
+    """Читает сведения о сборке один раз для всех языковых страниц."""
+    messages = json.loads((ROOT / "locales/project-overview.json").read_text(encoding="utf-8"))
+    try:
+        revision, date = subprocess.check_output(
+            ["git", "log", "-1", "--format=%H %as"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL,
+        ).strip().split()
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        revision, date = "", ""
+    if not re.fullmatch(r"[a-f0-9]{40,64}", revision) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+        revision, date = "", ""
+    return messages, revision, date
+
+
+def render_overview(title, description, actions, language, context):
+    """Формирует вводную часть и проверяемые сведения о проекте."""
+    messages, revision, date = context
+    labels = messages.get(language, {})
+
+    def label(key):
+        """Возвращает безопасный текст из словаря с английским резервом."""
+        return escape(labels.get(key, messages["en"][key]))
+
+    def link(url, key):
+        """Создаёт ссылку на источник сведений."""
+        return f'<a href="{escape(url)}">{label(key)}</a>'
+
+    version = (f'<p class="overview-version">{label("version")} <time datetime="{date}">{date}</time>'
+               f' · <a href="{REPO}/commit/{revision}"><code>{revision[:7]}</code></a></p>' if revision else "")
+    return f"""<section class="catalog-overview">
+<div class="overview-intro"><h1>{escape(title)}</h1>
+<p class="lead">{escape(description)}</p><p class="overview-actions">{actions}</p>{version}</div>
+<div class="overview-grid">
+<section><h2>{label("how_title")}</h2><p>{label("how")}</p></section>
+<section><h2>{label("stack_title")}</h2><p>{label("stack")}</p>
+<p>{link(REPO + "/blob/main/package.json", "dependencies")}</p></section>
+<section><h2>{label("updates_title")}</h2><p>{label("updates")}</p>
+<p>{link(REPO + "/actions/workflows/update-teleproto.yml", "checks")} · {link(REPO + "/actions/workflows/pages.yml", "deployments")}</p></section>
+<section><h2>{label("trust_title")}</h2><p>{label("trust")}</p>
+<p>{link(REPO + "/blob/main/browser-telegram.js", "client")} · {link(REPO + "/blob/main/SECURITY.md", "security")}</p></section>
+</div>
+<footer class="overview-author">{label("author")} <a href="https://github.com/fedorabakumets">Фёдор (@fedorabakumets)</a>
+<span>{label("independent")}</span></footer>
+</section>"""

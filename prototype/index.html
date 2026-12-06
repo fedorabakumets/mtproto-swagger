@@ -9,17 +9,17 @@
 <link rel="stylesheet" href="./prototype.css?v=37">
 <script src="../browser-telegram.js" defer></script>
 <script src="./icons.js?v=24" defer></script>
-<script src="./localization.js?v=1" defer></script>
+<script src="./localization.js?v=2" defer></script>
 <script src="./request-fields.js?v=23" defer></script>
 <script src="./method-view.js?v=36" defer></script>
 <script src="./generic-fields.js?v=30" defer></script>
-<script src="./schema-example.js?v=30" defer></script><script src="./prototype.js?v=39" defer></script>
+<script src="./schema-example.js?v=30" defer></script><script src="./prototype.js?v=41" defer></script>
 <script src="./panel-resize.js?v=1" defer></script>
 </head>
 <body>
 <header class="top">
   <button id="menu" class="menu" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Каталог"><span aria-hidden="true">☰</span> <span class="header-label">Каталог</span></button>
-  <a class="brand" href="../?lang=ru"><span data-icon="plane" aria-hidden="true"></span> Telegram MTProto</a>
+  <a class="brand" href="../"><span data-icon="plane" aria-hidden="true"></span> Telegram MTProto</a>
   <div class="metrics" id="metrics"><span>Слой TL 236</span><span>899 методов</span><span>OpenAPI 3.0.3</span></div>
   <nav aria-label="Ресурсы"><a class="header-docs" href="https://core.telegram.org/method/users.getFullUser" aria-label="Документация Telegram" title="Документация Telegram"><span data-icon="book"></span><span class="docs-full">Документация Telegram ↗</span><span class="docs-short" aria-hidden="true">Доки</span></a><a class="github" href="https://github.com/fedorabakumets/mtproto-swagger"><span data-icon="github"></span>GitHub</a></nav>
   <button class="primary auth" type="button" data-auth aria-label="Авторизация"><span data-icon="user"></span><span class="header-label">Авторизация</span></button>
@@ -120,7 +120,7 @@
     <label>API hash<input name="api_hash" type="password" pattern="[a-fA-F0-9]{32}"></label>
     <label>Telegram StringSession<input name="session" type="password"></label>
     <p id="auth-error" role="alert"></p>
-    <div class="dialog-actions"><button class="primary" type="submit">Подключить</button><button id="disconnect" type="button">Отключить</button><button id="close-auth" type="button">Закрыть</button></div>
+    <div class="dialog-actions"><button class="primary" type="submit">Подключить</button><button id="disconnect" type="button">Очистить сессию</button><button id="close-auth" type="button">Закрыть</button></div>
   </form>
 </dialog>
 </body>

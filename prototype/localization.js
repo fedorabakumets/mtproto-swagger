@@ -34,7 +34,7 @@ function prototypeApplyLocale(dictionary) {
     ['label[for="user-kind"]', 'User', ' '], ['#request-fields > small:first-of-type', 'Select the user whose details you want to retrieve.'],
     ['#execute', 'Run request'], ['#result-title', 'Response example'],
     ['#auth-title', 'Telegram authorization'], ['#credentials > p:first-of-type', 'The session is stored in this tab. Requests are sent directly to Telegram.'],
-    ['#credentials [type="submit"]', 'Connect'], ['#disconnect', 'Disconnect'], ['#close-auth', 'Close'],
+    ['#credentials [type="submit"]', 'Connect'], ['#disconnect', 'Clear session'], ['#close-auth', 'Close'],
   ];
   for (const [selector, key, suffix = ''] of labels) {
     for (const element of document.querySelectorAll(selector)) {

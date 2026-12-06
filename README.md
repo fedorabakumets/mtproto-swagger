@@ -14,7 +14,22 @@ Explore the Telegram **Client API (MTProto)**. Browse 899 methods from TL layer 
 2. Select **Authorize** and enter your API ID, API hash and an authorized StringSession.
 3. Fill in the request as JSON or use individual fields, then select **Execute request**. The request panel shows the live response. The **Responses** tab lists schema examples and documented RPC errors.
 
-On GitHub Pages, the browser connects directly to Telegram through WebSocket. Connection settings stay in the current tab's session storage and can be cleared using **Disconnect**. The reference and examples are available without signing in.
+## How it works
+
+| Component | Role |
+| --- | --- |
+| Python | Generates OpenAPI and localized static method pages from the pinned Telegram TL schema |
+| [Teleproto](https://github.com/sanyok12345/teleproto) | Sends MTProto requests from the browser |
+| [big-integer](https://www.npmjs.com/package/big-integer) | Preserves the precision of Telegram’s 64-bit values |
+| [esbuild](https://esbuild.github.io/) | Bundles the browser client |
+
+GitHub Actions checks for stable Teleproto releases daily. Changes are published to GitHub Pages after merge. The homepage shows the date and source commit of the deployed revision. [Update checks](https://github.com/fedorabakumets/mtproto-swagger/actions/workflows/update-teleproto.yml) · [Latest deployments](https://github.com/fedorabakumets/mtproto-swagger/actions/workflows/pages.yml)
+
+## Security and ownership
+
+The reference and examples are available without signing in. On GitHub Pages, requests go from your browser directly to Telegram over WebSocket. Connection credentials stay in the tab’s session storage. Review the browser client and use the security policy to report vulnerabilities. [Browser client source](browser-telegram.js) · [Security policy](SECURITY.md)
+
+Created by [Фёдор (@fedorabakumets)](https://github.com/fedorabakumets). This is an independent project.
 
 ## Run locally
 
@@ -32,4 +47,4 @@ Open [the catalog on localhost](http://127.0.0.1:8771/index-en.html). The previe
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [License](LICENSE)
 - [Telegram Client API](https://core.telegram.org/api) · [Teleproto](https://github.com/sanyok12345/teleproto)
 
-This is an independent project. Bundled third-party materials retain their respective licenses and notices, including [Swagger UI](vendor/LICENSE).
+Third-party materials in the repository retain their respective licenses and notices, including [Swagger UI](vendor/LICENSE).

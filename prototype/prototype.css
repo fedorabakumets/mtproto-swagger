@@ -27,7 +27,17 @@ aside a { display: block; overflow-wrap: anywhere; padding: 6px 8px 6px 16px; te
 aside a:hover, aside a[aria-current] { background: #deefff; border-radius: 6px; color: #124d81; }
 main { min-width: 0; padding: 22px clamp(16px, 2vw, 32px); }
 /** Оформляет обзор и список категорий в общей сетке справочника. */
-.catalog-overview { max-width: 720px; }
+.catalog-overview { max-width: 960px; }
+.overview-intro { padding: clamp(16px, 4vw, 40px); background: #edf5fd; border: 1px solid var(--line); border-radius: 12px; }
+.overview-intro h1 { margin-block-start: 0; max-width: 29ch; text-wrap: balance; }
+.overview-intro .lead { max-width: 62ch; }
+.overview-version { margin-block: 16px 0; color: var(--muted); font-size: 13px; }
+.overview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; margin-block: 24px; }
+.overview-grid section { padding: 16px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.overview-grid p { line-height: 1.55; margin: 0; }
+.overview-grid p + p { margin-block-start: 12px; }
+.overview-author { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding-block: 16px; border-block-start: 1px solid var(--line); }
+.overview-author span { color: var(--muted); }
 .catalog-overview .overview-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .catalog-overview .overview-actions a { padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; }
 .catalog-overview .overview-actions a.primary { color: #fff; background: var(--blue); border-color: var(--blue); }
