@@ -8,6 +8,7 @@ import subprocess
 
 ROOT = Path(__file__).parent
 REPO = "https://github.com/fedorabakumets/mtproto-swagger"
+NEW_TAB = ' target="_blank" rel="noopener noreferrer"'
 
 
 def overview_context():
@@ -34,11 +35,12 @@ def render_overview(language, catalog_label, context):
         return escape(labels.get(key, messages["en"][key]))
 
     def link(url, key):
-        """Создаёт ссылку на источник сведений."""
-        return f'<a href="{escape(url)}">{label(key)}</a>'
+        """Открывает внешние источники отдельно от справочника."""
+        target = NEW_TAB if url.startswith("https://") else ""
+        return f'<a href="{escape(url)}"{target}>{label(key)}</a>'
 
     version = (f'<p class="overview-version">{label("version")} <time datetime="{date}">{date}</time>'
-               f' · <a href="{REPO}/commit/{revision}"><code>{revision[:7]}</code></a></p>' if revision else "")
+               f' · <a href="{REPO}/commit/{revision}"{NEW_TAB}><code>{revision[:7]}</code></a></p>' if revision else "")
     return f"""<section class="catalog-overview">
 <div class="overview-intro"><h1>Telegram Client API Swagger</h1>
 <p class="lead">{label("project_intro")}</p>
@@ -119,6 +121,6 @@ Content-Type: application/json
 <p>{link(f"./methods/{language}/users.getFullUser/", "testing_open_method")}
  · {link("https://core.telegram.org/method/users.getFullUser", "docs_source")}</p>
 </details>
-<footer class="overview-author">{label("author")} <a href="https://github.com/fedorabakumets">Фёдор (@fedorabakumets)</a>
+<footer class="overview-author">{label("author")} <a href="https://github.com/fedorabakumets"{NEW_TAB}>Фёдор (@fedorabakumets)</a>
 <span>{label("independent")}</span></footer>
 </section>"""

@@ -171,7 +171,7 @@ def render_method(operation, language, languages, ui, template, preview, schemas
     docs = operation.get("externalDocs", {})
     docs_label = "Документация Telegram" if language == "ru" else ui.get("Telegram documentation ↗", "Telegram documentation ↗")
     docs_link = (
-        f'<p><a href="{escape(docs["url"])}">{escape(docs_label)}</a></p>'
+        f'<p><a href="{escape(docs["url"])}" target="_blank" rel="noopener noreferrer">{escape(docs_label)}</a></p>'
         if docs.get("url") else f'<p>{escape(missing_telegram_docs(language, ui))}</p>'
     )
     catalog_label = "Справочник MTProto" if language == "ru" else ui.get("MTProto reference", "MTProto reference")
