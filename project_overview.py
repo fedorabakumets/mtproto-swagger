@@ -49,9 +49,10 @@ def render_overview(language, catalog_label, context):
 </ul>
 <p class="lead">{label("adapter")}</p>
 <p class="overview-actions">
-<a class="primary" href="./openapi-{escape(language)}.json" download>{label("download")}</a>
+<a class="primary" href="./openapi-{escape(language)}.json" download aria-describedby="openapi-download-language">{label("download")}</a>
 <a href="./methods/{escape(language)}/">{escape(catalog_label)}</a>
 </p>
+<p id="openapi-download-language" class="overview-version">{label("download_language")}</p>
 <p class="overview-support">{label("support")} {link(REPO, "star")}</p>
 {version}</div>
 <div class="overview-grid">

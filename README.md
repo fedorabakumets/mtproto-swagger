@@ -10,6 +10,8 @@ The source code is open under the [MIT license](LICENSE). If the catalog helps y
 
 ## Reuse the OpenAPI specification
 
+OpenAPI JSON is available in **15 languages**. On the [catalog site](https://fedorabakumets.github.io/mtproto-swagger/index-en.html), choose a language in the header and click **Download OpenAPI JSON** to download that language version.
+
 - Import the JSON into [Postman](https://learning.postman.com/v11/docs/getting-started/importing-and-exporting/importing-from-swagger) or another OpenAPI tool to build collections and test cases.
 - Reuse request and response schemas in your own documentation, form builders, or JSON validation tools.
 - Use method descriptions and input schemas to define tools for your own MCP server. Connect its handlers to an MTProto client.
