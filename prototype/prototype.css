@@ -31,6 +31,8 @@ main { min-width: 0; padding: 22px clamp(16px, 2vw, 32px); }
 .overview-intro { padding: clamp(16px, 4vw, 40px); background: #edf5fd; border: 1px solid var(--line); border-radius: 12px; }
 .overview-intro h1 { margin-block-start: 0; max-width: 29ch; text-wrap: balance; }
 .overview-intro .lead { max-width: 62ch; }
+/** Выделяет скачивание спецификации в отдельный блок после знакомства с проектом. */
+.overview-openapi { margin-block-start: 16px; padding: 16px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
 .overview-uses { padding-inline-start: 24px; line-height: 1.55; }
 .overview-uses li + li { margin-block-start: 4px; }
 .overview-support { line-height: 1.55; margin-block: 16px 0; }

@@ -41,6 +41,15 @@ def render_overview(language, catalog_label, context):
                f' · <a href="{REPO}/commit/{revision}"><code>{revision[:7]}</code></a></p>' if revision else "")
     return f"""<section class="catalog-overview">
 <div class="overview-intro"><h1>Telegram Client API Swagger</h1>
+<p class="lead">{label("project_intro")}</p>
+<p class="lead">{label("project_audience")}</p>
+<p class="overview-actions">
+<a class="primary" href="./methods/{escape(language)}/">{escape(catalog_label)}</a>
+{link(f"./methods/{language}/users.getFullUser/", "project_example")}
+</p>
+{version}</div>
+<section class="overview-openapi">
+<h2>{label("openapi_section")}</h2>
 <p class="lead">{label("reuse")}</p>
 <ul class="overview-uses">
 <li>{label("use_design")}</li>
@@ -49,12 +58,11 @@ def render_overview(language, catalog_label, context):
 </ul>
 <p class="lead">{label("adapter")}</p>
 <p class="overview-actions">
-<a class="primary" href="./openapi-{escape(language)}.json" download aria-describedby="openapi-download-language">{label("download")}</a>
-<a href="./methods/{escape(language)}/">{escape(catalog_label)}</a>
+<a href="./openapi-{escape(language)}.json" download aria-describedby="openapi-download-language">{label("download")}</a>
 </p>
 <p id="openapi-download-language" class="overview-version">{label("download_language")}</p>
+</section>
 <p class="overview-support">{label("support")} {link(REPO, "star")}</p>
-{version}</div>
 <div class="overview-grid">
 <section><h2>{label("how_title")}</h2><p>{label("how")}</p>
 <p>{label("official_descriptions")}</p>
