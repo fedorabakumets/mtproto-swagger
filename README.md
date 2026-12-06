@@ -28,7 +28,15 @@ OpenAPI JSON is available in **15 languages**. On the [catalog site](https://fed
 
 To run requests outside this site, connect your tool to an MTProto client or an HTTP adapter. The published JSON describes calls and data shapes.
 
-![Searching for help.getConfig, clicking Run request and receiving a live Telegram response](docs/swagger-demo.gif)
+### Browse the catalog
+
+![Searching for users.getUsers, viewing its request fields and opening an example response](docs/swagger-demo.gif)
+
+### Run a live request
+
+The demo runs `help.getConfig`. After clicking **Run request**, the panel shows **Telegram response** and **200 OK**.
+
+![Clicking Run request and receiving a live Telegram response for help.getConfig](docs/swagger-live-demo.gif)
 
 ## Try a method
 
