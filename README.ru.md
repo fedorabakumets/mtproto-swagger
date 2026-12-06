@@ -12,6 +12,16 @@
 
 OpenAPI JSON доступен на **15 языках**. Выберите язык в шапке [сайта](https://fedorabakumets.github.io/mtproto-swagger/) и нажмите **«Скачать OpenAPI JSON»**, чтобы получить файл на выбранном языке.
 
+### OpenAPI JSON по языкам
+
+| Язык | Язык | Язык |
+| --- | --- | --- |
+| [العربية](https://fedorabakumets.github.io/mtproto-swagger/openapi-ar.json) | [مصري](https://fedorabakumets.github.io/mtproto-swagger/openapi-arz.json) | [বাংলা](https://fedorabakumets.github.io/mtproto-swagger/openapi-bn.json) |
+| [Deutsch](https://fedorabakumets.github.io/mtproto-swagger/openapi-de.json) | [English](https://fedorabakumets.github.io/mtproto-swagger/openapi-en.json) | [Español](https://fedorabakumets.github.io/mtproto-swagger/openapi-es.json) |
+| [Français](https://fedorabakumets.github.io/mtproto-swagger/openapi-fr.json) | [हिन्दी](https://fedorabakumets.github.io/mtproto-swagger/openapi-hi.json) | [Bahasa Indonesia](https://fedorabakumets.github.io/mtproto-swagger/openapi-id.json) |
+| [日本語](https://fedorabakumets.github.io/mtproto-swagger/openapi-ja.json) | [Naijá](https://fedorabakumets.github.io/mtproto-swagger/openapi-pcm.json) | [Português](https://fedorabakumets.github.io/mtproto-swagger/openapi-pt.json) |
+| [Русский](https://fedorabakumets.github.io/mtproto-swagger/openapi-ru.json) | [اردو](https://fedorabakumets.github.io/mtproto-swagger/openapi-ur.json) | [简体中文](https://fedorabakumets.github.io/mtproto-swagger/openapi-zh-CN.json) |
+
 - Импортируйте JSON в [Postman](https://learning.postman.com/v11/docs/getting-started/importing-and-exporting/importing-from-swagger) или другой инструмент с поддержкой OpenAPI, чтобы собрать коллекции запросов и тестовые сценарии.
 - Используйте схемы запроса и ответа в своей документации, конструкторах форм и для проверки JSON.
 - Возьмите описания методов и входные схемы за основу инструментов своего MCP-сервера. Подключите их обработчики к MTProto-клиенту.

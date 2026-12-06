@@ -56,7 +56,9 @@ def render_overview(language, catalog_label, context):
 <p class="overview-support">{label("support")} {link(REPO, "star")}</p>
 {version}</div>
 <div class="overview-grid">
-<section><h2>{label("how_title")}</h2><p>{label("how")}</p></section>
+<section><h2>{label("how_title")}</h2><p>{label("how")}</p>
+<p>{label("official_descriptions")}</p>
+<p>{link("https://core.telegram.org/schema", "tl_source")} · {link("https://core.telegram.org/methods", "docs_source")}</p></section>
 <section><h2>{label("stack_title")}</h2><p>{label("stack")}</p>
 <p>{link(REPO + "/blob/main/package.json", "dependencies")}</p></section>
 <section><h2>{label("updates_title")}</h2><p>{label("updates")}</p>
