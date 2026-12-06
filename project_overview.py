@@ -24,7 +24,7 @@ def overview_context():
     return messages, revision, date
 
 
-def render_overview(title, description, actions, language, context):
+def render_overview(language, catalog_label, context):
     """Формирует вводную часть и проверяемые сведения о проекте."""
     messages, revision, date = context
     labels = messages.get(language, {})
@@ -40,8 +40,20 @@ def render_overview(title, description, actions, language, context):
     version = (f'<p class="overview-version">{label("version")} <time datetime="{date}">{date}</time>'
                f' · <a href="{REPO}/commit/{revision}"><code>{revision[:7]}</code></a></p>' if revision else "")
     return f"""<section class="catalog-overview">
-<div class="overview-intro"><h1>{escape(title)}</h1>
-<p class="lead">{escape(description)}</p><p class="overview-actions">{actions}</p>{version}</div>
+<div class="overview-intro"><h1>Telegram Client API Swagger</h1>
+<p class="lead">{label("reuse")}</p>
+<ul class="overview-uses">
+<li>{label("use_design")}</li>
+<li>{label("use_docs")}</li>
+<li>{label("use_mcp")}</li>
+</ul>
+<p class="lead">{label("adapter")}</p>
+<p class="overview-actions">
+<a class="primary" href="./openapi-{escape(language)}.json" download>{label("download")}</a>
+<a href="./methods/{escape(language)}/">{escape(catalog_label)}</a>
+</p>
+<p class="overview-support">{label("support")} {link(REPO, "star")}</p>
+{version}</div>
 <div class="overview-grid">
 <section><h2>{label("how_title")}</h2><p>{label("how")}</p></section>
 <section><h2>{label("stack_title")}</h2><p>{label("stack")}</p>

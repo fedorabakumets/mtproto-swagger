@@ -4,7 +4,17 @@
 
 Explore the Telegram **Client API (MTProto)**. Browse 899 methods from TL layer 236, inspect their schemas and RPC errors, and run requests directly from your browser.
 
-[Open the catalog](https://fedorabakumets.github.io/mtproto-swagger/index-en.html) · [Try users.getFullUser](https://fedorabakumets.github.io/mtproto-swagger/methods/en/users.getFullUser/) · [OpenAPI JSON](https://fedorabakumets.github.io/mtproto-swagger/openapi-en.json)
+[Download OpenAPI JSON](https://fedorabakumets.github.io/mtproto-swagger/openapi-en.json) · [Open the catalog](https://fedorabakumets.github.io/mtproto-swagger/index-en.html) · [Try users.getFullUser](https://fedorabakumets.github.io/mtproto-swagger/methods/en/users.getFullUser/)
+
+The source code is open under the [MIT license](LICENSE). If the catalog helps you, **star this repository** so more developers can discover it.
+
+## Reuse the OpenAPI specification
+
+- Import the JSON into [Postman](https://learning.postman.com/v11/docs/getting-started/importing-and-exporting/importing-from-swagger) or another OpenAPI tool to build collections and test cases.
+- Reuse request and response schemas in your own documentation, form builders, or JSON validation tools.
+- Use method descriptions and input schemas to define tools for your own MCP server. Connect its handlers to an MTProto client.
+
+To run requests outside this site, connect your tool to an MTProto client or an HTTP adapter. The published JSON describes calls and data shapes.
 
 ![Swagger demo showing a Telegram request and its response](docs/swagger-demo.gif)
 

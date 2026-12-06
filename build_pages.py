@@ -143,14 +143,10 @@ def home_metadata(spec, layer, language, ui):
     return ui.get(title, title).format(version=spec["openapi"], count=len(spec["paths"])), description
 
 
-def render_home_overview(spec, layer, language, ui, context):
+def render_home_overview(language, ui, context):
     """Выводит локализованное вступление и навигацию до загрузки JavaScript."""
-    title, description = home_metadata(spec, layer, language, ui)
     catalog_label = ui.get("All methods", ui.get("MTProto reference", "All methods"))
-    actions = (f'<a class="primary" href="./methods/{escape(language)}/">{escape(catalog_label)}</a> '
-               f'<a href="./openapi-{escape(language)}.json">OpenAPI JSON</a> '
-               '<a href="https://github.com/fedorabakumets/mtproto-swagger">GitHub</a>')
-    return render_overview(title, description, actions, language, context)
+    return render_overview(language, catalog_label, context)
 
 
 def write_catalog_homes(target, template, previews, spec, layer, languages, full):
@@ -165,7 +161,7 @@ def write_catalog_homes(target, template, previews, spec, layer, languages, full
         title, description = home_metadata(spec, layer, lang, ui)
         title = f"{title} · {languages[lang]}"
         metadata = seo_metadata(title, description, addresses[lang]) + "\n" + alternate
-        overview = render_home_overview(spec, layer, lang, ui, context)
+        overview = render_home_overview(lang, ui, context)
         html = render_site_shell(template, "./", lang, title, metadata, overview=overview, ui=ui,
                                  catalog=preview, page="about", preview_methods=() if full else PREVIEW_METHODS)
         (target / names[lang]).write_text(html, encoding="utf-8")

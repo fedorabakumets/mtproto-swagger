@@ -4,7 +4,17 @@
 
 Интерактивный Swagger-справочник **клиентского API Telegram (MTProto)**. В каталоге 899 методов слоя TL 236, поиск по методам, описания параметров, схемы ответа и RPC-ошибки.
 
-[Открыть Swagger](https://fedorabakumets.github.io/mtproto-swagger/) · [OpenAPI JSON](https://fedorabakumets.github.io/mtproto-swagger/openapi-ru.json) · [Сообщить об ошибке](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
+[Скачать OpenAPI JSON](https://fedorabakumets.github.io/mtproto-swagger/openapi-ru.json) · [Открыть каталог](https://fedorabakumets.github.io/mtproto-swagger/) · [Сообщить об ошибке](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
+
+Код открыт под [лицензией MIT](LICENSE). Если справочник вам пригодился, **поставьте звезду репозиторию**. Так другим разработчикам будет проще найти проект.
+
+## Где использовать OpenAPI JSON
+
+- Импортируйте JSON в [Postman](https://learning.postman.com/v11/docs/getting-started/importing-and-exporting/importing-from-swagger) или другой инструмент с поддержкой OpenAPI, чтобы собрать коллекции запросов и тестовые сценарии.
+- Используйте схемы запроса и ответа в своей документации, конструкторах форм и для проверки JSON.
+- Возьмите описания методов и входные схемы за основу инструментов своего MCP-сервера. Подключите их обработчики к MTProto-клиенту.
+
+Для выполнения запросов вне сайта подключите свой инструмент к MTProto-клиенту или HTTP-адаптеру. Опубликованный JSON описывает вызовы и структуру данных.
 
 ![Демонстрация выполнения запроса в Swagger](docs/swagger-demo.gif)
 
