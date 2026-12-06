@@ -2,7 +2,7 @@
 
 **English** · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Naijá](README.pcm.md) · [مصري](README.arz.md)
 
-Explore the Telegram **Client API (MTProto)**. Browse 899 methods from TL layer 236, inspect their schemas and RPC errors, and run requests directly from your browser.
+Explore the Telegram **Client API (MTProto)**. Browse methods from the published TL layer, inspect their schemas and RPC errors, and run requests from your browser. The catalog displays the layer, method count and Teleproto version for the published build.
 
 [Download OpenAPI JSON](https://fedorabakumets.github.io/mtproto-swagger/openapi-en.json) · [Open the catalog](https://fedorabakumets.github.io/mtproto-swagger/index-en.html) · [Try users.getFullUser](https://fedorabakumets.github.io/mtproto-swagger/methods/en/users.getFullUser/)
 
@@ -53,7 +53,13 @@ The demo runs `help.getConfig`. After clicking **Run request**, the panel shows 
 | [big-integer](https://www.npmjs.com/package/big-integer) | Preserves the precision of Telegram’s 64-bit values |
 | [esbuild](https://esbuild.github.io/) | Bundles the browser client |
 
-GitHub Actions checks for stable Teleproto releases daily. Changes are published to GitHub Pages after merge. The homepage shows the date and source commit of the deployed revision. [Update checks](https://github.com/fedorabakumets/mtproto-swagger/actions/workflows/update-teleproto.yml) · [Latest deployments](https://github.com/fedorabakumets/mtproto-swagger/actions/workflows/pages.yml)
+## How updates work
+
+1. A daily GitHub Actions job compares the npm `latest` release of Teleproto with the pinned dependency in [package.json](package.json).
+2. When a newer stable release appears, the job fetches the TL schema from its exact release commit, checks the layer and schema contents, and lists added, removed and changed method signatures.
+3. The job updates the pinned dependency and translations for new strings, runs tests and the preview build, and opens an update PR. After the PR is merged, GitHub Pages rebuilds the full catalog, localized OpenAPI files and sitemap. The homepage shows the deployed commit and date.
+
+[Update checks](https://github.com/fedorabakumets/mtproto-swagger/actions/workflows/update-teleproto.yml) · [Latest deployments](https://github.com/fedorabakumets/mtproto-swagger/actions/workflows/pages.yml) · [Pinned TL schema](teleproto-layer.tl)
 
 ## Security and ownership
 

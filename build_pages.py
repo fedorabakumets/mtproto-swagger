@@ -179,10 +179,10 @@ def home_metadata(spec, layer, language, ui):
     return ui.get(title, title).format(version=spec["openapi"], count=len(spec["paths"])), description
 
 
-def render_home_overview(language, ui, context):
+def render_home_overview(language, ui, layer, context):
     """Выводит локализованное вступление и навигацию до загрузки JavaScript."""
     catalog_label = ui.get("All methods", ui.get("MTProto reference", "All methods"))
-    return render_overview(language, catalog_label, context)
+    return render_overview(language, catalog_label, layer, context)
 
 
 def write_catalog_homes(target, template, previews, spec, layer, languages, full):
@@ -197,7 +197,7 @@ def write_catalog_homes(target, template, previews, spec, layer, languages, full
         title, description = home_metadata(spec, layer, lang, ui)
         title = f"{title} · {languages[lang]}"
         metadata = seo_metadata(title, description, addresses[lang]) + "\n" + alternate
-        overview = render_home_overview(lang, ui, context)
+        overview = render_home_overview(lang, ui, layer, context)
         html = render_site_shell(render_metrics(template, spec, layer, ui), "./", lang, title, metadata, overview=overview, ui=ui,
                                  catalog=preview, page="about", preview_methods=() if full else PREVIEW_METHODS)
         (target / names[lang]).write_text(html, encoding="utf-8")

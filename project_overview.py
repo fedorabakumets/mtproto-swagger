@@ -14,6 +14,7 @@ NEW_TAB = ' target="_blank" rel="noopener noreferrer"'
 def overview_context():
     """Читает сведения о сборке один раз для всех языковых страниц."""
     messages = json.loads((ROOT / "locales/project-overview.json").read_text(encoding="utf-8"))
+    teleproto = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["dependencies"]["teleproto"]
     try:
         revision, date = subprocess.check_output(
             ["git", "log", "-1", "--format=%H %as"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL,
@@ -22,12 +23,12 @@ def overview_context():
         revision, date = "", ""
     if not re.fullmatch(r"[a-f0-9]{40,64}", revision) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
         revision, date = "", ""
-    return messages, revision, date
+    return messages, revision, date, teleproto
 
 
-def render_overview(language, catalog_label, context):
+def render_overview(language, catalog_label, layer, context):
     """Формирует вводную часть и проверяемые сведения о проекте."""
-    messages, revision, date = context
+    messages, revision, date, teleproto = context
     labels = messages.get(language, {})
 
     def label(key):
@@ -71,7 +72,9 @@ def render_overview(language, catalog_label, context):
 <p>{link("https://core.telegram.org/schema", "tl_source")} · {link("https://core.telegram.org/methods", "docs_source")}</p></section>
 <section><h2>{label("stack_title")}</h2><p>{label("stack")}</p>
 <p>{link(REPO + "/blob/main/package.json", "dependencies")}</p></section>
-<section><h2>{label("updates_title")}</h2><p>{label("updates")}</p>
+<section><h2>{label("updates_title")}</h2>
+<p id="published-tl-version"><strong>{label("published_version")}</strong> Teleproto <code>{escape(teleproto)}</code> · TL <code>{layer}</code></p>
+<p>{label("updates")}</p><p>{label("update_validation")}</p>
 <p>{link(REPO + "/actions/workflows/update-teleproto.yml", "checks")} · {link(REPO + "/actions/workflows/pages.yml", "deployments")}</p></section>
 <section><h2>{label("trust_title")}</h2><p>{label("trust")}</p>
 <p>{link(REPO + "/blob/main/browser-telegram.js", "client")} · {link(REPO + "/blob/main/SECURITY.md", "security")}</p></section>

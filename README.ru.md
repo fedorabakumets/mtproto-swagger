@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · **Русский** · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Naijá](README.pcm.md) · [مصري](README.arz.md)
 
-Интерактивный Swagger-справочник **клиентского API Telegram (MTProto)**. В каталоге 899 методов слоя TL 236, поиск по методам, описания параметров, схемы ответа и RPC-ошибки.
+Интерактивный Swagger-справочник **клиентского API Telegram (MTProto)**. В каталоге есть поиск, параметры методов, схемы ответов и RPC-ошибки. Слой TL, число методов и версия Teleproto показаны для опубликованной сборки.
 
 [Скачать OpenAPI JSON](https://fedorabakumets.github.io/mtproto-swagger/openapi-ru.json) · [Открыть каталог](https://fedorabakumets.github.io/mtproto-swagger/) · [Сообщить об ошибке](https://github.com/fedorabakumets/mtproto-swagger/issues/new)
 
@@ -48,7 +48,13 @@ OpenAPI JSON доступен на **15 языках**. Выберите язы�
 
 Python генерирует OpenAPI и локализованные страницы из закреплённой схемы TL. Teleproto выполняет запросы MTProto, big-integer сохраняет точность 64-битных чисел, а esbuild собирает браузерный клиент. [Зависимости](package.json)
 
-GitHub Actions ежедневно проверяет стабильные релизы Teleproto. Новая версия публикуется после слияния изменений. На главной показаны дата и коммит опубликованной версии. [Проверки обновлений](https://github.com/fedorabakumets/mtproto-swagger/actions/workflows/update-teleproto.yml) · [Последние публикации](https://github.com/fedorabakumets/mtproto-swagger/actions/workflows/pages.yml)
+## Как обновляется каталог
+
+1. GitHub Actions ежедневно сравнивает релиз Teleproto с тегом npm `latest` с версией, закреплённой в [package.json](package.json).
+2. Если вышел более новый стабильный релиз, автоматизация берёт схему TL из конкретного коммита релиза, проверяет слой и содержимое схемы и перечисляет добавленные, удалённые методы и изменённые сигнатуры.
+3. Автоматизация обновляет зависимость, переводит новые строки, запускает тесты и предварительную сборку, затем открывает PR. После слияния GitHub Pages пересобирает полный каталог, OpenAPI для всех языков и sitemap. На главной видны дата и коммит публикации.
+
+[Проверки обновлений](https://github.com/fedorabakumets/mtproto-swagger/actions/workflows/update-teleproto.yml) · [Последние публикации](https://github.com/fedorabakumets/mtproto-swagger/actions/workflows/pages.yml) · [Закреплённая схема TL](teleproto-layer.tl)
 
 ## Безопасность и автор
 
@@ -61,7 +67,7 @@ GitHub Actions ежедневно проверяет стабильные рел
 - [Схема Telegram TL](https://core.telegram.org/schema)
 - [Методы клиентского API Telegram](https://core.telegram.org/methods)
 - [Telethon Raw API](https://docs.telethon.dev/en/stable/concepts/full-api.html)
-- [Teleproto TL 236](https://github.com/sanyok12345/teleproto/blob/f59adf0c34c4e2f02a95d29d78375b154aa9ef23/teleproto_generator/static/tl/api.tl)
+- [Teleproto](https://github.com/sanyok12345/teleproto)
 
 
 ## Статический справочник
