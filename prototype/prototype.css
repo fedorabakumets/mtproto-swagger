@@ -1,0 +1,360 @@
+/** @fileoverview Адаптивная компоновка справочника MTProto. */
+:root { font: 15px system-ui, sans-serif; color: #162337; background: #f2f5f9; --line: #dde4ee; --blue: #176bb8; --muted: #52647a; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: #14568e; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+button, input, textarea { font: inherit; }
+button { cursor: pointer; color: inherit; background: white; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+button:disabled { cursor: wait; opacity: .65; }
+:focus-visible { outline: 2px solid #1681dc; outline-offset: 2px; }
+.primary { background: var(--blue); color: white; border-color: var(--blue); font-weight: 650; }
+.top { position: sticky; top: 0; z-index: 2; background: #fff; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px clamp(14px, 2vw, 28px); }
+.brand { color: inherit; text-decoration: none; font-size: 20px; font-weight: 750; white-space: nowrap; }
+.brand span, .runner h2 span { display: inline-grid; place-items: center; background: var(--blue); color: white; border-radius: 50%; width: 30px; height: 30px; margin-right: 4px; }
+.top nav, .metrics { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; font-size: 13px; }
+.top nav { margin-left: auto; }
+.metrics span, .verb { border-radius: 6px; background: #edf2f8; padding: 4px 8px; white-space: nowrap; }
+.menu { display: none; }
+.layout { display: grid; grid-template-columns: minmax(210px, 250px) minmax(0, 1.35fr) minmax(300px, 1fr); max-width: 1560px; margin: auto; align-items: start; }
+aside { padding: 18px 14px; border-right: 1px solid var(--line); min-height: 75vh; }
+aside label, .editor-label label { font-weight: 650; }
+aside input, dialog input { display: block; width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 9px; margin: 6px 0 12px; }
+aside details { padding: 0; border: 0; background: none; }
+summary { cursor: pointer; font-weight: 650; }
+aside summary { padding: 9px 6px; }
+aside small { float: right; color: var(--muted); }
+aside a { display: block; overflow-wrap: anywhere; padding: 6px 8px 6px 16px; text-decoration: none; }
+aside a:hover, aside a[aria-current] { background: #deefff; border-radius: 6px; color: #124d81; }
+main { min-width: 0; padding: 22px clamp(16px, 2vw, 32px); }
+/** Оформляет обзор и список категорий в общей сетке справочника. */
+.catalog-overview { max-width: 720px; }
+.catalog-overview .overview-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.catalog-overview .overview-actions a { padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.catalog-overview .overview-actions a.primary { color: #fff; background: var(--blue); border-color: var(--blue); }
+.catalog-index { display: grid; gap: 8px; }
+.catalog-index section, .catalog-index details { scroll-margin-block-start: 152px; }
+.catalog-index details ul { padding-inline-start: 24px; overflow-wrap: anywhere; }
+.method-fallback table { width: 100%; table-layout: fixed; overflow-wrap: anywhere; }
+.crumb { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.crumb span { padding: 0 7px; }
+h1, .method-title { font-size: clamp(21px, 2.2vw, 31px); margin: 24px 0 16px; overflow-wrap: anywhere; }
+.method-title { font-weight: 700; }
+.verb { display: inline-block; vertical-align: middle; color: white; background: var(--blue); font: 700 12px/1.3 system-ui; }
+h2 { font-size: 18px; margin: 0 0 12px; }
+h3 { font-size: 15px; margin: 0 0 8px; }
+.lead { color: var(--muted); line-height: 1.55; }
+.tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin: 24px 0 18px; }
+.tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; }
+.tabs [aria-pressed=true] { border-color: var(--blue); color: #14568e; font-weight: 700; }
+.parameter, main details, .runner, .connection, .result { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.parameter { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); gap: 12px; }
+dt { font-weight: 650; }
+dd { margin: 4px 0 0; color: var(--muted); overflow-wrap: anywhere; }
+.constructors { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; overflow-wrap: anywhere; }
+.constructors dd { margin: 0; }
+.runner { margin-block: 18px 22px; margin-inline: 0 18px; min-width: 0; }
+
+/** Разделитель меняет ширину соседних панелей в настольной сетке. */
+#runner-divider { display: none; }
+@media (min-width: 851px) {
+  .layout:has(.runner[hidden]) { grid-template-columns: minmax(210px, 250px) minmax(0, 1fr); }
+  .layout[data-resized] { grid-template-columns: minmax(210px, 250px) minmax(240px, var(--docs-width)) minmax(240px, var(--runner-width)); }
+  #method-runner { position: relative; }
+  #runner-divider {
+    display: block; position: absolute; inset-block: 0; inset-inline-start: -7px;
+    width: 12px; z-index: 1; cursor: col-resize; touch-action: none;
+  }
+  #runner-divider::after {
+    content: ''; position: absolute; inset-block: 0; inset-inline-start: 5px;
+    width: 2px; border-radius: 2px; background: var(--line);
+  }
+  #runner-divider:is(:hover, :focus-visible, :active)::after { background: var(--blue); }
+}
+/** Сохраняет порядок символов и номеров строк JSON во всех языках. */
+.code-frame, main pre { direction: ltr; }
+@media (min-width: 851px) {
+  html[dir=rtl] aside { border-right: 0; border-inline-end: 1px solid var(--line); }
+}
+.connection { display: grid; gap: 8px; background: #f5f8fc; }
+.editor-label { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 14px; }
+textarea, pre { width: 100%; font: 13px/1.55 ui-monospace, Consolas, monospace; border-radius: 8px; border: 1px solid var(--line); padding: 12px; background: #f7f9fc; color: #142d46; }
+textarea { resize: vertical; margin: 6px 0 10px; }
+pre { margin: 0; overflow: auto; max-height: 390px; }
+#execute { width: 100%; }
+.result { margin-top: 14px; }
+dialog { border: 1px solid var(--line); border-radius: 14px; padding: 20px; max-width: min(480px, 94vw); }
+dialog::backdrop { background: #16233766; }
+.dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#auth-error { color: #993027; }
+@media (max-width: 1080px) { .top nav { display: none; } .top .auth { margin-left: auto; } }
+@media (max-width: 850px) {
+  .layout { display: block; } .menu { display: inline-block; } .metrics { display: none; }
+  aside { display: none; min-height: 0; max-height: 60vh; overflow: auto; border: 0; border-bottom: 1px solid var(--line); }
+  aside[data-open] { display: block; }
+  .runner { margin: 0 16px 20px; }
+}
+@media (max-width: 480px) {
+  .top { gap: 8px; } .brand { font-size: 16px; } .brand span { display: none; }
+  .parameter { grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: 13px; }
+  .parameter div:last-child { grid-column: 1 / -1; }
+}
+
+/** Визуальные детали шапки, дерева методов и панелей JSON. */
+:root { color: #121923; background: #eef2f7; --blue: #1376cf; --line: #e0e5ed; }
+body { padding: 16px; }
+.top, .layout { max-width: 1500px; margin-inline: auto; background: #fdfdff; border: 1px solid var(--line); }
+.top { border-radius: 17px; min-height: 72px; }
+.layout { border-radius: 14px; margin-top: 4px; }
+.brand { display: inline-flex; align-items: center; gap: 8px; }
+.brand span { width: 38px; height: 38px; }
+svg { width: 17px; height: 17px; display: inline-block; stroke: currentColor; fill: none; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; flex: none; }
+.brand svg { fill: white; width: 22px; height: 22px; }
+.top .github, button[data-auth] { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.top .github { color: #202b3a; background: #f1f4f8; border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; text-decoration: none; font-weight: 650; }
+.top .github:hover { background: #e4eaf2; }
+.top nav > a:first-child { text-decoration: none; }
+.metrics span { border-radius: 18px; font-weight: 650; }
+aside { background: #f8faff; border-radius: 14px 0 0 14px; }
+aside summary, aside a { display: flex; align-items: center; gap: 9px; font-size: 13px; }
+aside summary { list-style: none; padding: 8px; border-radius: 7px; }
+aside summary::-webkit-details-marker { display: none; }
+aside summary small, .side-links small { margin-left: auto; background: #ebeff5; border-radius: 9px; padding: 2px 6px; }
+aside summary svg:last-child { width: 13px; }
+aside details[open] summary svg:last-child { transform: rotate(90deg); }
+aside summary.current-group { color: #0d5797; background: #e0efff; }
+aside details a { justify-content: space-between; margin: 2px 0; padding-inline-start: 25px; }
+aside details a b { background: #e9f4fe; color: #075892; padding: 2px 6px; border-radius: 4px; font-size: 11px; }
+.side-links { margin: 12px 0 18px; }
+.side-links a { padding: 9px 8px; }
+.side-heading { font-size: 12px; margin-left: 8px; }
+#catalog-status:empty { display: none; }
+.method-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.method-title code { font-family: inherit; letter-spacing: -.035em; }
+.icon-button { border-color: transparent; background: transparent; padding: 4px; }
+.icon-button:hover, .icon-button.copied { background: #e0efff; color: var(--blue); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.chips > * { background: #edf1f6; color: #243140; border-radius: 7px; padding: 6px 9px; font-size: 13px; text-decoration: none; }
+.tabs button { padding-inline: 16px; }
+.parameter { padding: 0; overflow: hidden; gap: 0; }
+.parameter dt { background: #eef1f6; font-size: 12px; padding: 10px; }
+.parameter dd { margin: 0; padding: 10px; }
+.parameter code { display: inline-block; background: #e9f1fa; border-radius: 5px; padding: 3px 5px; }
+.parameter div:nth-child(3) dd { color: #8d3e27; }
+.runner { background: #f9fbfe; }
+.runner h2 { display: flex; align-items: center; gap: 5px; }
+.connection p { color: var(--muted); margin: 0; font-size: 13px; }
+#auth-status { font-size: 13px; }
+#auth-status::before { content: ''; display: inline-block; background: #7f8996; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; }
+.editor-label button { color: #14568e; border-color: transparent; background: transparent; }
+.code-frame { display: grid; grid-template-columns: 34px minmax(0, 1fr); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #f6f8fb; margin: 5px 0 10px; }
+.code-frame pre, .code-frame textarea { border: 0; border-radius: 0; margin: 0; background: transparent; }
+.code-frame pre[id$="-lines"] { background: #edf1f6; color: #617186; overflow: hidden; text-align: right; padding-inline: 4px 7px; }
+.code-frame pre, .code-frame textarea { max-height: 335px; }
+.result-head { display: flex; align-items: center; justify-content: space-between; }
+.result-head h3 { margin: 0; }
+.json-key { color: #8d302b; }
+.json-value { color: #14613b; }
+@media (max-width: 850px) {
+  body { padding: 0; } .top, .layout { border-radius: 0; } .top { min-height: 58px; }
+  .layout { margin-top: 0; } .brand span { display: inline-grid; width: 27px; height: 27px; }
+  .brand svg { width: 16px; height: 16px; } aside { border-radius: 0; }
+  .parameter { padding: 8px; } .parameter dt { padding: 4px; } .parameter dd { padding: 5px; }
+}
+@media (max-width: 480px) {
+  .top .auth { font-size: 0; padding: 7px; } .top .auth svg { width: 17px; }
+}
+
+/** Оформляет действия запроса и статус примера ответа. */
+#execute { display: inline-flex; align-items: center; justify-content: center; gap: 9px; }
+.runner .primary:hover { background: #1065b4; }
+.result-head { gap: 8px; flex-wrap: wrap; }
+.response-badge { margin-inline-start: auto; padding: 3px 7px; border-radius: 5px; background: #e1f4ea; color: #17643c; font-size: 12px; font-weight: 650; white-space: nowrap; }
+
+/** Оформляет поиск, нейтральную навигацию и переносы в узком каталоге. */
+.search-field { display: flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 8px; background: white; padding: 4px 6px; }
+.search-field:focus-within { outline: 2px solid #1681dc; outline-offset: 2px; }
+.search-field input { border: 0; outline: 0; background: transparent; min-width: 0; margin: 0; padding: 5px 0; font-size: 13px; }
+.search-icon { color: var(--muted); padding-inline-start: 3px; }
+.search-field kbd { flex: none; background: #edf1f6; border-radius: 5px; padding: 4px 5px; font: 11px system-ui, sans-serif; color: #38485a; white-space: nowrap; }
+.side-links a { color: inherit; }
+.side-links a:hover { background: #edf1f6; color: inherit; }
+aside details a b { flex: none; white-space: nowrap; }
+aside details a span { min-width: 0; }
+.parameter { grid-template-columns: minmax(0, .8fr) minmax(0, .9fr) minmax(0, 1.15fr) minmax(0, 1.65fr); }
+.parameter dt { overflow-wrap: anywhere; }
+@media (max-width: 1080px) {
+  .parameter { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .parameter div:last-child { grid-column: 1 / -1; }
+}
+@media (pointer: coarse) { .search-field kbd { display: none; } }
+/** Сохраняет GitHub в шапке и отделяет цвет значка от цвета кнопок. */
+.runner h2 span { background: #239bda; }
+@media (max-width: 1080px) {
+  .top nav { display: flex; margin-left: auto; }
+
+  .top .auth { margin-left: 0; }
+}
+@media (max-width: 480px) {
+  .top .github { font-size: 0; gap: 0; padding: 7px; }
+}
+
+/** Селектор языка размещается рядом с авторизацией в шапке. */
+.prototype-language { min-width: 0; max-width: 130px; background: white; color: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; font-size: 13px; }
+@media (max-width: 480px) { .prototype-language { max-width: 106px; padding: 5px; } }
+
+/** Выравнивает элементы шапки и сохраняет доступные названия компактных кнопок. */
+@media (max-width: 850px) {
+  .top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; gap: 8px; padding: 9px 12px; }
+  .top .menu, .top .auth, .top .github, .prototype-language { height: 36px; }
+  .top .menu, .top .auth, .top .github { padding: 6px 8px; }
+  .top nav { margin: 0; }
+  .brand { min-width: 0; font-size: clamp(14px, 2.8vw, 19px); }
+  .top .header-label { display: none; }
+}
+@media (max-width: 480px) {
+  .top { gap: 6px; padding-inline: 8px; }
+  .top .brand { gap: 5px; white-space: normal; line-height: 1.15; }
+  .prototype-language { width: clamp(70px, 22vw, 95px); }
+}
+
+/** Уплотняет шапку на ширине между мобильной и широкой компоновками. */
+@media (851px <= width <= 1080px) {
+  .top { flex-wrap: nowrap; gap: 8px; padding-inline: 12px; }
+  .top .brand { font-size: 17px; gap: 6px; }
+  .brand span { width: 31px; height: 31px; }
+  .metrics { flex-wrap: nowrap; gap: 5px; font-size: 11px; }
+  .metrics span { padding-inline: 6px; }
+  .top nav { margin-left: auto; }
+  .top .auth, .top .github, .prototype-language { flex-shrink: 0; font-size: 12px; padding-inline: 8px; }
+  .prototype-language { width: 106px; }
+}
+
+/** Использует обычное начертание для невыбранных категорий. */
+#catalog summary { font-weight: 400; }
+#catalog summary.current-group { font-weight: 600; }
+
+/** Отображает подключённую сессию, статусы ответов и форму полей InputUser. */
+[hidden] { display: none !important; }
+.connection[data-connected] { background: #f0faf5; }
+.connection[data-connected] #auth-status::before { background: #258553; }
+.response-badge.response-error { color: #a62d27; background: #fbe8e6; }
+.request-modes { display: flex; gap: 6px; margin: 14px 0 0; }
+.request-modes button { font-size: 13px; }
+.request-modes [aria-pressed=true] { color: #14568e; background: #e5f2ff; border-color: #bfdcf4; }
+#request-fields { display: grid; gap: 6px; margin: 10px 0; }
+#request-fields label { display: block; font-weight: 650; }
+#request-fields small { display: block; color: var(--muted); font-weight: 400; margin: 4px 0; }
+#request-fields select, #request-fields input { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: white; color: inherit; font: inherit; }
+#user-fields { display: grid; gap: 10px; }
+#fields-error { color: #a62d27; }
+
+/** Восстанавливает заголовки и разделители таблицы конструкторов. */
+table.constructors { display: table; width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
+.constructors th, .constructors td { padding: 7px 6px; border: 1px solid var(--line); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
+.constructors thead { background: #eef1f6; }
+.constructors th:first-child { width: 36%; }
+.constructors td code { font-size: inherit; }
+
+/** Удерживает длинное имя варианта внутри мобильной формы. */
+#request-fields { grid-template-columns: minmax(0, 1fr); }
+#request-fields select { min-width: 0; text-overflow: ellipsis; }
+
+/** Удерживает все элементы настольной шапки в одной строке. */
+@media (1081px <= width <= 1280px) {
+  .top { flex-wrap: nowrap; gap: 9px; padding-inline: 14px; }
+  .top .brand { font-size: 17px; gap: 6px; }
+  .top .brand span { width: 31px; height: 31px; }
+  .top nav, .top .metrics { flex-wrap: nowrap; gap: 7px; font-size: 12px; }
+  .top nav > a, .top .auth { white-space: nowrap; }
+  .top .auth, .top .github, .prototype-language { font-size: 12px; padding-inline: 8px; }
+  .prototype-language { width: 106px; flex-shrink: 0; }
+}
+
+/** Сокращает подпись ссылки на документацию без скрытия элементов шапки. */
+.top nav > .header-docs { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.docs-short, .header-docs [data-icon] { display: none; }
+@media (max-width: 1080px) {
+  .header-docs .docs-full { display: none; }
+  .docs-short { display: inline; }
+  .top nav { flex-wrap: nowrap; }
+}
+@media (max-width: 850px) {
+  .top .metrics { display: flex; grid-column: 1 / -1; grid-row: 2; gap: 6px; font-size: 11px; }
+  .top .metrics span { padding: 3px 6px; }
+}
+@media (max-width: 480px) {
+  .header-docs .docs-short { display: none; }
+  .header-docs [data-icon] { display: inline-flex; }
+  .top nav { gap: 5px; }
+  .top .brand span { flex: none; }
+}
+/** Сжимает промежутки на границе настольной компоновки. */
+@media (851px <= width <= 930px) {
+  .top { gap: 6px; padding-inline: 9px; }
+  .top .brand { font-size: 15px; }
+  .top .header-label { display: none; }
+  .top .metrics { gap: 4px; }
+}
+
+/** Даёт названию достаточно места на телефонах и узких планшетах. */
+@media (max-width: 560px) {
+  .top { gap: 6px; padding-inline: 8px; }
+  .top .brand { gap: 5px; white-space: normal; line-height: 1.15; }
+  .top .brand span { flex: none; }
+  .top .github { font-size: 0; gap: 0; }
+  .header-docs .docs-short { display: none; }
+  .header-docs [data-icon] { display: inline-flex; }
+  .prototype-language { width: clamp(70px, 21vw, 105px); }
+}
+/** Разрешает названию переноситься внутри ячейки на самых узких экранах. */
+@media (max-width: 850px) {
+  .top .brand { white-space: normal; overflow-wrap: anywhere; }
+}
+
+/** Показывает пояснения полей под их именами и типами. */
+.constructors td small { display: block; margin: 2px 0 6px; color: var(--muted); font-size: 11px; }
+.constructors td small:last-child { margin-bottom: 0; }
+
+/** Даёт полям схемы и раскрываемым конструкторам место для чтения. */
+#generic-fields { display: grid; gap: 10px; }
+/* Единые отступы раскрываемых схем и примеров ответов. */
+#dynamic-parameters details, #response-examples details { margin-top: 10px; }
+#dynamic-parameters details pre, #response-examples details pre { margin-top: 8px; }
+
+/** Разводит имена параметров, типы и описания в таблицах общего шаблона. */
+.api-parameters { width: 100%; border-collapse: collapse; font-size: 13px; }
+.api-parameters th, .api-parameters td { text-align: start; vertical-align: top; padding: 8px; border: 1px solid var(--line); overflow-wrap: anywhere; }
+.api-parameters th { background: #eef1f6; }
+.api-parameters td:nth-child(2) { width: 40%; }
+.api-parameters.has-descriptions td:nth-child(2) { width: 30%; }
+.api-parameters td code { color: #14568e; }
+#dynamic-parameters details > table { margin-top: 10px; }
+
+/** Распределяет ширину параметров и перестраивает строки в узкой карточке. */
+#dynamic-parameters { container-type: inline-size; }
+.api-parameters { table-layout: fixed; }
+.api-parameters :is(th, td):nth-child(1) { width: 29%; }
+.api-parameters :is(th, td):nth-child(2) { width: 42%; }
+.api-parameters :is(th, td):nth-child(3) { width: 29%; }
+.api-parameters.has-descriptions :is(th, td):nth-child(1) { width: 25%; }
+.api-parameters.has-descriptions :is(th, td):nth-child(2) { width: 20%; }
+.api-parameters.has-descriptions :is(th, td):nth-child(3) { width: 23%; }
+.api-parameters.has-descriptions :is(th, td):nth-child(4) { width: 32%; }
+@container (max-width: 419px) {
+  .api-parameters { display: block; }
+  .api-parameters thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .api-parameters tbody { display: grid; gap: 8px; }
+  .api-parameters tr { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .api-parameters.api-parameters td:nth-child(n) { width: auto; border: 0; padding: 7px; }
+  .api-parameters td::before { content: attr(data-label); display: block; color: var(--muted); font-size: 10px; margin-bottom: 3px; }
+  .api-parameters td:nth-child(4) { grid-column: 1 / -1; background: #f5f8fc; }
+}
+
+/** Отделяет код и имя RPC-ошибки от пояснения. */
+#rpc-errors { margin-top: 20px; }
+#rpc-errors ul { list-style: none; padding: 0; margin: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: white; }
+#rpc-errors li { padding: 10px 12px; overflow-wrap: anywhere; }
+#rpc-errors li + li { border-top: 1px solid var(--line); }
+.rpc-error-label { display: flex; gap: 7px; align-items: baseline; font-weight: 650; }
+.rpc-error-code { color: #91382d; background: #fbe8e6; padding: 2px 6px; border-radius: 5px; font-size: 12px; flex: none; }
+#rpc-errors li p { color: var(--muted); margin: 5px 0 0; line-height: 1.45; }

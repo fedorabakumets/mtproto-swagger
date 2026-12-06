@@ -4,7 +4,6 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from subprocess import check_output, SubprocessError
 from urllib.parse import quote, urlencode
 from urllib.request import urlopen
 from tl_catalog import build_spec
@@ -28,16 +27,14 @@ def translate(batch, language, source="en"):
     query = urlencode({"client": "gtx", "sl": source, "tl": language, "dt": "t", "q": payload}, quote_via=quote)
     for _ in range(3):
         try:
-            result = json.loads(check_output([
-                "curl", "--silent", "--fail", "--max-time", "15",
-                "https://translate.googleapis.com/translate_a/single?" + query,
-            ]))
+            with urlopen("https://translate.googleapis.com/translate_a/single?" + query, timeout=15) as response:
+                result = json.load(response)
             translated = "".join(part[0] or "" for part in result[0])
             rows = re.split(r"\s*◆\s*◆\s*◆\s*", translated)
             if len(rows) == len(batch):
                 return [(line, MARKER.sub(lambda match: tokens[int(match[1])], row).strip())
                         for line, row in zip(batch, rows)]
-        except (OSError, ValueError, IndexError, SubprocessError):
+        except (OSError, ValueError, IndexError, TypeError):
             continue
     return []
 

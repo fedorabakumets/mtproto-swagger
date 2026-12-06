@@ -1,0 +1,17 @@
+{
+  "ar": ["محرر الذكاء الاصطناعي", "المجتمعات", "الرسائل المؤقتة", "المحفظة", "الموجز"],
+  "arz": ["محرر الذكاء الاصطناعي", "المجتمعات", "الرسائل المؤقتة", "المحفظة", "آخر التحديثات"],
+  "bn": ["এআই সম্পাদক", "কমিউনিটি", "অস্থায়ী বার্তা", "ওয়ালেট", "ফিড"],
+  "de": ["KI-Editor", "Communitys", "Temporäre Nachrichten", "Wallet", "Feed"],
+  "en": ["AI editor", "Communities", "Temporary messages", "Wallet", "Feed"],
+  "es": ["Editor con IA", "Comunidades", "Mensajes temporales", "Monedero", "Noticias"],
+  "fr": ["Éditeur IA", "Communautés", "Messages éphémères", "Portefeuille", "Fil d’actualité"],
+  "hi": ["एआई संपादक", "समुदाय", "अस्थायी संदेश", "वॉलेट", "फ़ीड"],
+  "id": ["Editor AI", "Komunitas", "Pesan sementara", "Dompet", "Linimasa"],
+  "ja": ["AI エディター", "コミュニティ", "一時メッセージ", "ウォレット", "フィード"],
+  "pcm": ["AI editor", "Communities", "Message wey no dey stay", "Wallet", "Latest updates"],
+  "pt": ["Editor com IA", "Comunidades", "Mensagens temporárias", "Carteira", "Feed"],
+  "ru": ["ИИ-редактор", "Сообщества", "Временные сообщения", "Кошелёк", "Лента"],
+  "ur": ["اے آئی ایڈیٹر", "کمیونٹیز", "عارضی پیغامات", "والٹ", "فیڈ"],
+  "zh-CN": ["AI 编辑器", "社区", "临时消息", "钱包", "动态"]
+}

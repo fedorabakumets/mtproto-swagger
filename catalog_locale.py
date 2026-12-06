@@ -12,6 +12,16 @@ def localized_spec(spec, root, language):
     glossary = root / "locales" / f"{language}.json"
     if glossary.is_file():
         translations.update(json.loads(glossary.read_text(encoding="utf-8")))
+    constructor_glossary = root / "locales" / f"{language}-constructors.json"
+    if constructor_glossary.is_file():
+        translations.update(json.loads(constructor_glossary.read_text(encoding="utf-8")))
+    # Имена пространств TL остаются неизменными. Переводятся только подписи разделов.
+    category_path = root / "locales" / "catalog-categories.json"
+    if category_path.is_file():
+        categories = json.loads(category_path.read_text(encoding="utf-8"))
+        keys = ("aicompose", "communities", "ephemeral", "wallet", "feed")
+        translations.update(zip(keys, categories.get(language, categories["en"]), strict=True))
+        translations.update({"toncenter": "TON Center", "Telegram Premium": "Telegram Premium", "Fragment": "Fragment"})
     labels = {tag["name"]: translations.get(tag["name"], tag["name"]) for tag in spec["tags"]}
 
     def translate_line(line):
@@ -82,7 +92,9 @@ def missing_telegram_docs(language, ui):
 def _append_telegram_docs(operation, english, ui):
     """Добавляет аудиторию и ссылки из структурированных данных Telegram."""
     if not operation.get("externalDocs"):
-        operation["description"] += "\n\n" + missing_telegram_docs("en" if english else "ru", ui)
+        note = missing_telegram_docs("en" if english else "ru", ui)
+        operation["x-telegram-docs-note"] = note
+        operation["description"] += "\n\n" + note
     audience = {
         "user": ("Telegram users only.", "Только пользователи Telegram."),
         "bot": ("Telegram bots only.", "Только боты Telegram."),

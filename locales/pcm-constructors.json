@@ -1,0 +1,19 @@
+{
+  "**access_hash** value from the [channel](https://core.telegram.org/constructor/channel.md) constructor": "Di **access_hash** value from di [channel](https://core.telegram.org/constructor/channel.md) constructor",
+  "**access_hash** value from the [user](https://core.telegram.org/constructor/user.md) constructor": "Di **access_hash** value from di [user](https://core.telegram.org/constructor/user.md) constructor",
+  "An empty constructor, no user or chat is defined.": "Dis empty constructor no specify any user or chat.",
+  "Channel identifier": "ID of di channel",
+  "Chat identifier": "ID of di chat",
+  "Defines a [min](https://core.telegram.org/api/min.md) channel that was seen in a certain message of a certain chat.": "E dey identify di [min](https://core.telegram.org/api/min.md) channel wey appear for one message inside one chat.",
+  "Defines a [min](https://core.telegram.org/api/min.md) user that was seen in a certain message of a certain chat.": "E dey identify di [min](https://core.telegram.org/api/min.md) user wey appear for one message inside one chat.",
+  "Defines a channel for further interaction.": "E dey identify di channel wey you wan interact with.",
+  "Defines a chat for further interaction.": "E dey identify di chat wey you wan interact with.",
+  "Defines a user for further interaction.": "E dey identify di user wey you wan interact with.",
+  "Defines the current user.": "E dey identify di current user.",
+  "The chat where the channel's message was seen": "Di chat where dem see di channel message",
+  "The chat where the user was seen": "Di chat where dem see di user",
+  "The identifier of the channel that was seen": "ID of di channel wey dem see",
+  "The identifier of the user that was seen": "ID of di user wey dem see",
+  "The message ID": "ID of di message",
+  "User identifier": "ID of di user"
+}

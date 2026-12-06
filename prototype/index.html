@@ -1,0 +1,127 @@
+<!doctype html>
+<!-- @fileoverview Общая оболочка каталога, страниц методов и редактора запросов. -->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Telegram MTProto</title>
+<link rel="stylesheet" href="./prototype.css?v=37">
+<script src="../browser-telegram.js" defer></script>
+<script src="./icons.js?v=24" defer></script>
+<script src="./localization.js?v=1" defer></script>
+<script src="./request-fields.js?v=23" defer></script>
+<script src="./method-view.js?v=36" defer></script>
+<script src="./generic-fields.js?v=30" defer></script>
+<script src="./schema-example.js?v=30" defer></script><script src="./prototype.js?v=39" defer></script>
+<script src="./panel-resize.js?v=1" defer></script>
+</head>
+<body>
+<header class="top">
+  <button id="menu" class="menu" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Каталог"><span aria-hidden="true">☰</span> <span class="header-label">Каталог</span></button>
+  <a class="brand" href="../?lang=ru"><span data-icon="plane" aria-hidden="true"></span> Telegram MTProto</a>
+  <div class="metrics" id="metrics"><span>Слой TL 236</span><span>899 методов</span><span>OpenAPI 3.0.3</span></div>
+  <nav aria-label="Ресурсы"><a class="header-docs" href="https://core.telegram.org/method/users.getFullUser" aria-label="Документация Telegram" title="Документация Telegram"><span data-icon="book"></span><span class="docs-full">Документация Telegram ↗</span><span class="docs-short" aria-hidden="true">Доки</span></a><a class="github" href="https://github.com/fedorabakumets/mtproto-swagger"><span data-icon="github"></span>GitHub</a></nav>
+  <button class="primary auth" type="button" data-auth aria-label="Авторизация"><span data-icon="user"></span><span class="header-label">Авторизация</span></button>
+  <select id="language-select" class="prototype-language" aria-label="Язык / Language">
+        <option value="ru" lang="ru">Русский</option>
+        <option value="en" lang="en">English</option>
+        <option value="zh-CN" lang="zh-CN">简体中文</option>
+        <option value="hi" lang="hi">हिन्दी</option>
+        <option value="es" lang="es">Español</option>
+        <option value="ar" lang="ar">العربية</option>
+        <option value="fr" lang="fr">Français</option>
+        <option value="bn" lang="bn">বাংলা</option>
+        <option value="pt" lang="pt">Português</option>
+        <option value="id" lang="id">Bahasa Indonesia</option>
+        <option value="ur" lang="ur">اردو</option>
+        <option value="de" lang="de">Deutsch</option>
+        <option value="ja" lang="ja">日本語</option>
+        <option value="pcm" lang="pcm">Naijá</option>
+        <option value="arz" lang="arz">مصري</option>
+      </select>
+</header>
+<div class="layout">
+  <aside id="sidebar" aria-label="Каталог методов">
+    <div class="search-field">
+      <span class="search-icon" data-icon="search"></span>
+      <input id="search" type="search" aria-label="Поиск методов" aria-keyshortcuts="Control+K Meta+K" placeholder="Поиск методов…">
+      <kbd id="search-shortcut" aria-hidden="true">Ctrl K</kbd>
+    </div>
+    <div class="side-links"><a id="about-link" href="../"><span data-icon="info"></span>О проекте</a><a id="all-methods-link" href="../methods/ru/"><span data-icon="grid"></span>Все методы <small id="method-count"></small></a></div>
+    <strong class="side-heading">Разделы API</strong>
+    <p id="catalog-status" role="status">Загружаем каталог…</p>
+    <nav id="catalog" aria-label="Разделы API"></nav>
+  </aside>
+  <main id="method-loading" aria-busy="true"><p role="status">Загружаем метод…</p></main>
+  <main id="method-content" hidden>
+    <div class="crumb">Пользователи <span aria-hidden="true">›</span> users.getFullUser</div>
+    <div class="method-title" role="heading" aria-level="1"><span class="verb">POST</span> <code>users.getFullUser</code> <button class="icon-button" data-copy="method" type="button" aria-label="Скопировать имя метода"><span data-icon="copy"></span></button> <a class="icon-button" href="https://core.telegram.org/method/users.getFullUser" target="_blank" rel="noopener noreferrer" aria-label="Документация метода" title="Документация метода"><span data-icon="book"></span></a></div>
+    <h2>Получить подробный профиль пользователя</h2>
+    <p class="lead">Возвращает расширенные сведения о пользователе. В ответе могут быть описание профиля и связанные пользователи или чаты.</p>
+    <p id="method-docs-note" class="lead" hidden></p>
+    <div class="chips"><a href="#catalog">Пользователи</a><span>TL: users.getFullUser</span><span>Доступен пользователям и ботам</span></div>
+    <div class="tabs" aria-label="Разделы метода">
+      <button type="button" aria-pressed="true" data-panel="parameters">Параметры</button>
+      <button type="button" aria-pressed="false" data-panel="schema">Схема</button>
+      <button type="button" aria-pressed="false" data-panel="responses">Ответы</button>
+    </div>
+    <section id="parameters">
+      <h2>Параметры запроса</h2>
+      <dl class="parameter"><div><dt>Параметр</dt><dd><code>id</code></dd></div><div><dt>Тип</dt><dd><a href="#input-user"><code>InputUser</code></a></dd></div><div><dt>Обязательный</dt><dd>Да</dd></div><div><dt>Описание</dt><dd>Пользователь, сведения о котором нужно получить.</dd></div></dl>
+      <details id="input-user" open><summary>Тип <code>InputUser</code></summary>
+        <p>Указывает пользователя для дальнейшего взаимодействия.</p>
+        <table class="constructors">
+          <thead><tr><th scope="col">Конструктор</th><th scope="col">Поля</th><th scope="col">Описание</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><a href="https://core.telegram.org/constructor/inputUser" target="_blank" rel="noopener noreferrer"><code>inputUser</code></a></th><td><code>user_id: long</code><small>ID пользователя</small><code>access_hash: long</code><small>Значение <code>access_hash</code> из конструктора <code>user</code></small></td><td>Указывает пользователя для дальнейшего взаимодействия.</td></tr>
+            <tr><th scope="row"><a href="https://core.telegram.org/constructor/inputUserSelf" target="_blank" rel="noopener noreferrer"><code>inputUserSelf</code></a></th><td>—</td><td>Текущий пользователь</td></tr>
+            <tr><th scope="row"><a href="https://core.telegram.org/constructor/inputUserFromMessage" target="_blank" rel="noopener noreferrer"><code>inputUserFromMessage</code></a></th><td><code>peer: InputPeer</code><small>Чат, в котором встретился пользователь</small><code>msg_id: int</code><small>ID сообщения</small><code>user_id: long</code><small>ID пользователя</small></td><td>Пользователь с признаком <code>min</code> из конкретного сообщения чата</td></tr>
+            <tr><th scope="row"><a href="https://core.telegram.org/constructor/inputUserEmpty" target="_blank" rel="noopener noreferrer"><code>inputUserEmpty</code></a></th><td>—</td><td>Пустой конструктор, который не указывает пользователя</td></tr>
+          </tbody>
+        </table>
+      </details>
+      <div id="dynamic-parameters"></div>
+    </section>
+    <section id="schema" hidden><h2>Схема TL</h2><pre>users.getFullUser id:InputUser = users.UserFull</pre></section>
+    <section id="responses" hidden><h2>Ответы</h2><p><code>users.UserFull</code> — подробный профиль пользователя.</p><section id="response-examples" aria-label="Примеры структуры ответа" hidden></section><div id="rpc-errors" hidden></div></section>
+  </main>
+  <section id="method-runner" class="runner" aria-labelledby="runner-title" hidden>
+    <div id="runner-divider" role="separator" tabindex="0" aria-label="Ширина панели запроса и ответа" aria-controls="method-runner" aria-orientation="vertical" aria-valuemin="30" aria-valuemax="70" aria-valuenow="43" title="Перетащите или используйте стрелки"></div>
+    <h2 id="runner-title"><span data-icon="play" aria-hidden="true"></span> Попробовать метод</h2>
+    <div class="connection"><strong id="auth-status">Сессия не подключена</strong><p>Подключитесь к Telegram, чтобы выполнить запрос со своей сессией.</p><button class="primary" type="button" data-auth><span data-icon="user"></span>Авторизоваться</button></div>
+    <div class="request-modes" aria-label="Формат ввода"><button id="mode-json" type="button" aria-pressed="true">JSON</button><button id="mode-fields" type="button" aria-pressed="false">Отдельные поля</button></div>
+    <div class="editor-label"><label for="request">Тело запроса (JSON)</label><button id="example" type="button">Пример</button></div>
+    <p id="example-note" hidden>Пример структуры из схемы. Замените условный адрес перед отправкой.</p>
+    <div id="request-editor" class="code-frame"><pre id="request-lines" aria-hidden="true"></pre><textarea id="request" spellcheck="false" rows="7"></textarea></div>
+    <div id="request-fields" hidden>
+      <label for="user-kind">Пользователь <code>id · InputUser</code></label>
+      <small>Сведения о каком пользователе нужно получить.</small>
+      <select id="user-kind" aria-describedby="user-kind-description">
+        <option value="inputUserSelf" data-description="Указывает текущего пользователя.">inputUserSelf — Текущий пользователь</option>
+        <option value="inputUser" data-description="Указывает пользователя для дальнейшего взаимодействия.">inputUser — Пользователь для дальнейшего взаимодействия</option>
+        <option value="inputUserFromMessage" data-description="Указывает пользователя с признаком min, встреченного в конкретном сообщении чата.">inputUserFromMessage — Пользователь из сообщения</option>
+        <option value="inputUserEmpty" data-description="Пустой конструктор, который не указывает пользователя.">inputUserEmpty — Пустой конструктор</option>
+      </select>
+      <small id="user-kind-description"></small>
+      <div id="user-fields"></div>
+      <div id="generic-fields" hidden></div>
+    </div>
+    <p id="fields-error" role="alert" hidden></p>
+    <button id="execute" class="primary" type="button"><span data-icon="play"></span>Выполнить запрос</button>
+    <div class="result"><div class="result-head"><h3 id="result-title">Пример ответа</h3><span class="response-badge" id="response-badge">✓ 200 OK</span><button class="icon-button" data-copy="result" type="button" aria-label="Скопировать ответ"><span data-icon="copy"></span></button></div><p id="result-type" hidden></p><div id="result-editor" class="code-frame"><pre id="result-lines" aria-hidden="true"></pre><pre id="result" aria-live="polite"></pre></div></div>
+  </section>
+</div>
+<dialog id="authorization" aria-labelledby="auth-title">
+  <form id="credentials" autocomplete="off">
+    <h2 id="auth-title">Авторизация Telegram</h2>
+    <p>Сессия хранится в этой вкладке. Запрос выполняется напрямую к Telegram.</p>
+    <label>API ID<input name="api_id" required inputmode="numeric" pattern="[1-9][0-9]{0,9}"></label>
+    <label>API hash<input name="api_hash" type="password" pattern="[a-fA-F0-9]{32}"></label>
+    <label>Telegram StringSession<input name="session" type="password"></label>
+    <p id="auth-error" role="alert"></p>
+    <div class="dialog-actions"><button class="primary" type="submit">Подключить</button><button id="disconnect" type="button">Отключить</button><button id="close-auth" type="button">Закрыть</button></div>
+  </form>
+</dialog>
+</body>
+</html>

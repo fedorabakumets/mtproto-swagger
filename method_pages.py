@@ -2,14 +2,14 @@
 from html import escape
 import json
 import re
-from urllib.parse import quote
+from urllib.parse import urlencode
 from xml.etree import ElementTree as xml
 
 from catalog_locale import missing_telegram_docs
+from site_shell import render_site_shell
 
 BASE_URL = "https://fedorabakumets.github.io/mtproto-swagger/"
 PREVIEW_METHODS = {"users.getFullUser", "messages.sendMessage", "messages.forwardMessages"}
-RTL_LANGUAGES = {"ar", "arz", "ur"}
 
 
 def reset_method_pages(target):
@@ -21,38 +21,62 @@ def reset_method_pages(target):
     (target / "sitemap.xml").unlink(missing_ok=True)
 
 
-def method_pages(target, spec, language, languages, ui, full):
-    """Записывает выбранные страницы и возвращает адреса для sitemap."""
-    index = []
+def method_pages(target, spec, language, languages, ui, full, *, template, layer=None):
+    """Записывает страницы методов и каталог языка со ссылками на все операции."""
+    directory = target / "methods" / language
+    directory.mkdir(parents=True, exist_ok=True)
+    groups = {tag["name"]: [] for tag in spec["tags"]}
+    preview = () if full else PREVIEW_METHODS
     sitemap = []
     for route in spec["paths"].values():
         operation = route["post"]
         name = operation["operationId"]
-        if not full and name not in PREVIEW_METHODS:
-            continue
         if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_.]*", name):
             raise ValueError(f"Недопустимое имя метода: {name}")
-        page = target / "methods" / language / name / "index.html"
+        static = full or name in PREVIEW_METHODS
+        href = f"{name}/" if static else "../../?" + urlencode({"method": name, "lang": language})
+        groups[operation["tags"][0]].append((name, href))
+        if not static:
+            continue
+        page = directory / name / "index.html"
         page.parent.mkdir(parents=True, exist_ok=True)
-        page.write_text(render_method(operation, language, languages, ui), encoding="utf-8")
-        index.append(f'<li><a href="{name}/">{name}</a></li>')
+        page.write_text(render_method(operation, language, languages, ui, template, preview), encoding="utf-8")
         sitemap.append(method_url(language, name))
-    directory = target / "methods" / language
-    directory.joinpath("index.html").write_text(
-        layout(language, "Telegram MTProto", f"<h1>Telegram MTProto</h1><ul>{''.join(index)}</ul>", "../../"),
-        encoding="utf-8",
-    )
+    heading = "Справочник MTProto" if language == "ru" else ui.get("MTProto reference", "MTProto reference")
+    title = f"{heading} · {languages[language]}"
+    layer_label = ("Слой TL" if language == "ru" else ui.get("TL Layer", "TL Layer")) + f" {layer}"
+    description = f"{title} · {layer_label}" if layer is not None else title
+    metadata = seo_metadata(title, description, f"{BASE_URL}methods/{language}/")
+    metadata += "\n" + alternate_links(languages)
+    sections = []
+    shortcuts = []
+    for group, methods in groups.items():
+        if methods:
+            namespace, dot, _ = methods[0][0].partition(".")
+            anchor = f"category-{namespace if dot else 'global'}"
+            label = escape(group)
+            shortcuts.append(f'<a href="#{anchor}">{label}</a>')
+            links = "".join(f'<li><a href="{escape(href)}"><code>{name}</code></a></li>' for name, href in methods)
+            sections.append(f'<details id="{anchor}"><summary>{label}</summary><ul>{links}</ul></details>')
+    language_links = translations(languages, "../")
+    overview = f'<article class="catalog-index"><h1>{escape(heading)}</h1>{"".join(sections)}<footer>{language_links}</footer></article>'
+    html = render_site_shell(template, "../../", language, title, metadata, overview=overview, ui=ui,
+                             catalog="".join(shortcuts), preview_methods=preview)
+    (directory / "index.html").write_text(html, encoding="utf-8")
     return sitemap
 
 
-def write_languages(target, languages):
+def write_languages(target, languages, *, template, full, layer=None):
     """Создаёт общую страницу выбора языка для статического справочника."""
-    links = "".join(f'<li><a lang="{lang}" href="{lang}/">{escape(label)}</a></li>'
-                    for lang, label in languages.items())
-    content = f'<h1>Telegram MTProto</h1><ul>{links}</ul><p><a href="../">Swagger UI</a></p>'
-    (target / "methods" / "index.html").write_text(
-        layout("en", "Telegram MTProto · API reference", content, "../"), encoding="utf-8",
-    )
+    title = "Telegram MTProto · Language"
+    description = f"Telegram MTProto · TL Layer {layer}" if layer is not None else "Telegram MTProto"
+    metadata = seo_metadata(title, description, BASE_URL + "methods/")
+    overview = '<article class="catalog-index"><h1>Language</h1>' + translations(languages, "") + '</article>'
+    directory = target / "methods"
+    directory.mkdir(parents=True, exist_ok=True)
+    html = render_site_shell(template, "../", "en", title, metadata, overview=overview,
+                             preview_methods=() if full else PREVIEW_METHODS)
+    (directory / "index.html").write_text(html, encoding="utf-8")
 
 
 def method_url(language, name):
@@ -60,21 +84,18 @@ def method_url(language, name):
     return f"{BASE_URL}methods/{language}/{name}/"
 
 
-def layout(language, title, content, root, metadata=""):
-    """Добавляет базовую разметку, язык и ссылку на общие стили."""
-    direction = "rtl" if language in RTL_LANGUAGES else "ltr"
-    return f"""<!doctype html>
-<html lang="{escape(language)}" dir="{direction}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{escape(title)}</title>
-<link rel="stylesheet" href="{root}styles.css">
-{metadata}
-</head>
-<body><main class="shell method-doc">{content}</main></body>
-</html>
-"""
+def translations(languages, prefix, suffix=""):
+    """Показывает ссылки между языковыми версиями даже при отключённом JavaScript."""
+    links = (f'<li><a lang="{lang}" hreflang="{lang}" href="{prefix}{lang}/{suffix}">{escape(label)}</a></li>'
+             for lang, label in languages.items())
+    return "<ul>" + "".join(links) + "</ul>"
+
+
+def alternate_links(languages, name=""):
+    """Связывает в метаданных языковые версии одной страницы каталога или метода."""
+    suffix = f"{name}/" if name else ""
+    return "\n".join(f'<link rel="alternate" hreflang="{lang}" href="{BASE_URL}methods/{lang}/{suffix}">'
+                     for lang in languages)
 
 
 def seo_metadata(title, description, canonical):
@@ -103,7 +124,7 @@ def method_metadata(operation, language, language_name, ui):
     fields = request.get("schema", {}).get("properties", {})
     if fields:
         parameters = "Параметры" if language == "ru" else ui.get("Parameters", "Parameters")
-        names = ", ".join(f"{field}: {schema.get('x-tl-type', schema['type'])}"
+        names = ", ".join(f"{field}: {schema.get('x-tl-type', schema.get('type', ''))}"
                           for field, schema in list(fields.items())[:3])
         detail = f"{parameters}: {names}. {detail}"
     description = f"{name} · {language_name} — {detail}"
@@ -112,24 +133,14 @@ def method_metadata(operation, language, language_name, ui):
     return title, description
 
 
-def render_method(operation, language, languages, ui):
-    """Формирует карточку метода и ссылки на интерактивный Swagger и переводы."""
+def render_method(operation, language, languages, ui, template, preview):
+    """Встраивает описание операции и языковые ссылки в общую оболочку без iframe."""
     name = operation["operationId"]
     canonical = method_url(language, name)
     title, meta_description = method_metadata(operation, language, languages[language], ui)
     description = operation["description"].split("\n\n", 1)[0]
     summary = operation["summary"]
-    tag = quote(operation["tags"][0], safe="")
-    run_link = f"../../../?lang={language}#/{tag}/{name}"
-    embed_link = f"../../../?lang={language}&embed={name}#/{tag}/{name}"
-    alternate = "\n".join(
-        f'<link rel="alternate" hreflang="{lang}" href="{method_url(lang, name)}">' for lang in languages
-    )
-    metadata = seo_metadata(title, meta_description, canonical) + "\n" + alternate
-    label = "Открыть в Swagger" if language == "ru" else ui.get("Open Swagger", "Open Swagger")
-    translations = " · ".join(
-        f'<a lang="{lang}" href="../../{lang}/{name}/">{escape(text)}</a>' for lang, text in languages.items()
-    )
+    metadata = seo_metadata(title, meta_description, canonical) + "\n" + alternate_links(languages, name)
     detail = render_details(operation, language, ui)
     docs = operation.get("externalDocs", {})
     docs_label = "Документация Telegram" if language == "ru" else ui.get("Telegram documentation ↗", "Telegram documentation ↗")
@@ -137,16 +148,17 @@ def render_method(operation, language, languages, ui):
         f'<p><a href="{escape(docs["url"])}">{escape(docs_label)}</a></p>'
         if docs.get("url") else f'<p>{escape(missing_telegram_docs(language, ui))}</p>'
     )
-    content = f"""<p><a href="../">Telegram MTProto</a></p>
+    catalog_label = "Справочник MTProto" if language == "ru" else ui.get("MTProto reference", "MTProto reference")
+    catalog = f'<a href="../">{escape(catalog_label)}</a>'
+    content = f"""<article class="method-fallback"><p>{catalog}</p>
 <h1><code>{name}</code></h1>
 {f'<p>{escape(summary)}</p>' if summary != name and summary != description else ''}
 <p>{escape(description)}</p>
 {detail}
 {docs_link}
-<iframe class="method-swagger" src="{escape(embed_link)}" title="Swagger · {escape(name)}"></iframe>
-<p><a href="{escape(run_link)}">{escape(label)} ↗</a></p>
-<footer><p>{translations}</p></footer>"""
-    return layout(language, title, content, "../../../", metadata)
+<footer>{translations(languages, "../../", name + "/")}</footer></article>"""
+    return render_site_shell(template, "../../../", language, title, metadata, method=name, ui=ui,
+                             catalog=catalog, details=content, preview_methods=preview)
 
 
 def render_details(operation, language, ui):
@@ -156,7 +168,7 @@ def render_details(operation, language, ui):
     required = set(schema.get("required", []))
     rows = []
     for name, field in schema.get("properties", {}).items():
-        kind = field.get("x-tl-type", field["type"])
+        kind = field.get("x-tl-type", field.get("type", ""))
         key = "Yes" if name in required else "No"
         present = ("Да" if key == "Yes" else "Нет") if language == "ru" else ui.get(key, key)
         rows.append(f"<tr><td><code>{escape(name)}</code></td><td><code>{escape(kind)}</code></td>"

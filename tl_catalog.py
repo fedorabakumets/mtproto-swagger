@@ -5,7 +5,7 @@ import json
 import re
 from collections import defaultdict
 from typing import Any
-from method_docs import load_method_docs
+from method_docs import load_constructor_docs, load_method_docs
 
 
 # Слой официального снимка, сверенного со схемой Telegram.
@@ -71,7 +71,8 @@ def _type_schema(tl_type: str, constructors: dict[str, list[dict[str, Any]]], ex
     return schema
 
 
-def _constructor_schema(item: dict[str, Any], constructors: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
+def _constructor_schema(item: dict[str, Any], constructors: dict[str, list[dict[str, Any]]],
+                        docs: dict[str, Any]) -> dict[str, Any]:
     """Раскрывает поля конструктора на один уровень, включая условные поля."""
     name = item["predicate"]
     fields = {"_": {"type": "string", "enum": [name]}}
@@ -82,12 +83,18 @@ def _constructor_schema(item: dict[str, Any], constructors: dict[str, list[dict[
             continue
         flag = _FLAG.fullmatch(field_type)
         fields[field_name] = _type_schema(flag.group(1) if flag else field_type, constructors, expand=False)
+        description = docs.get("parameters", {}).get(field_name)
+        if description:
+            fields[field_name]["description"] = description
+            fields[field_name]["x-telegram-field-docs"] = True
         if flag:
             fields[field_name]["x-tl-flag"] = field_type
         else:
             required.append(field_name)
     return {
         "title": name,
+        **({"description": docs["description"]} if docs.get("description") else {}),
+        **({"externalDocs": {"url": docs["url"]}} if docs.get("url") else {}),
         "type": "object",
         "properties": fields,
         "required": required,
@@ -231,6 +238,7 @@ def build_spec(tl: dict[str, Any], *, include_demo: bool = True) -> dict[str, An
     paths = {}
     tags = {}
     docs = load_method_docs()
+    constructor_docs = load_constructor_docs()
     for method in tl.get("methods", []):
         name = method.get("method")
         if not isinstance(name, str) or not _METHOD.fullmatch(name):
@@ -260,7 +268,7 @@ def build_spec(tl: dict[str, Any], *, include_demo: bool = True) -> dict[str, An
         "tags": list(tags.values()),
         "paths": paths,
         "components": {"schemas": {
-            item["predicate"]: _constructor_schema(item, constructors)
+            item["predicate"]: _constructor_schema(item, constructors, constructor_docs.get(item["predicate"], {}))
             for items in constructors.values() for item in items
         }},
     }

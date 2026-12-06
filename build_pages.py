@@ -10,6 +10,7 @@ from urllib.parse import quote
 
 from catalog_locale import localized_spec
 from method_pages import BASE_URL, PREVIEW_METHODS, method_pages, reset_method_pages, seo_metadata, write_languages, write_sitemap
+from site_shell import render_site_shell
 from tl_catalog import build_spec
 
 
@@ -32,6 +33,23 @@ def read_tl(path):
     return schema, layer
 
 
+def read_template(root):
+    """Версионирует локальные CSS и скрипты по содержимому файла."""
+    prototype = root / "prototype"
+    source = (prototype / "index.html").read_text(encoding="utf-8")
+
+    def revision(match):
+        """Сохраняет относительный адрес ресурса и обновляет ключ кеша."""
+        address = match[2]
+        asset = prototype / address
+        if not asset.is_file():
+            return match[0]
+        digest = sha256(asset.read_bytes()).hexdigest()[:12]
+        return f'{match[1]}"{address}?v={digest}"'
+
+    return re.sub(r'(src=|href=)"((?:\.\.?/)[\w.-]+\.(?:css|js))(?:\?[^"]*)?"', revision, source)
+
+
 def main():
     """Экспортирует интерфейс, все переводы и статические спецификации."""
     parser = ArgumentParser(description="Сборка Swagger и статических страниц методов")
@@ -49,7 +67,9 @@ def main():
     body["schema"]["properties"]["id"]["example"] = body["example"]["id"]
     spec["x-telegram-layer"] = layer
     languages = json.loads((root / "locales/languages.json").read_text(encoding="utf-8"))
+    template = read_template(root)
     reset_method_pages(target)
+    (target / "locales").mkdir(exist_ok=True)
     sitemap = []
     previews = {}
     for language in languages:
@@ -63,81 +83,25 @@ def main():
         if dictionary.exists():
             ui = json.loads(dictionary.read_text(encoding="utf-8"))
             shutil.copyfile(dictionary, target / f"locale-{language}.json")
-        previews[language] = (render_catalog_preview(localized, language, ui, args.full), ui)
-        sitemap.extend(method_pages(target, localized, language, languages, ui, args.full))
-    write_languages(target, languages)
+        prototype_dictionary = root / f"locales/{language}-prototype.json"
+        if prototype_dictionary.exists():
+            ui.update(json.loads(prototype_dictionary.read_text(encoding="utf-8")))
+            shutil.copyfile(prototype_dictionary, target / "locales" / prototype_dictionary.name)
+        previews[language] = (render_catalog_preview(localized, language, args.full), ui)
+        sitemap.extend(method_pages(target, localized, language, languages, ui, args.full,
+                                    template=template, layer=layer))
+    write_languages(target, languages, template=template, full=args.full, layer=layer)
     if args.full:
         write_sitemap(target, sitemap)
-    shutil.copytree(root / "vendor", target / "vendor", dirs_exist_ok=True)
-    for path in (root / "web").iterdir():
-        if path.name == "session-check.js":
-            continue
-        source = path.read_text(encoding="utf-8")
-        if path.name == "index.html":
-            source = source.replace(
-                '<script src="/app.js" defer></script>\n  <script src="/session-check.js" defer></script>',
-                '<script src="./browser-telegram.js" defer></script>\n  <script src="/app.js" defer></script>',
-            )
-            source = "\n".join(line for line in source.splitlines() if 'id="session-open"' not in line)
-            source = source.replace('src="/', 'src="./').replace('href="/', 'href="./')
-            # Версия ресурса меняется вместе с файлом, даже если браузер сохранил предыдущую сборку.
-            assets = {asset: root / "web" / asset for asset in ("app.js", "forward-local.js", "method-response.js", "styles.css")}
-            assets["browser-telegram.js"] = root / "browser-telegram.js"
-            for asset, asset_path in assets.items():
-                revision = sha256(Path(__file__).read_bytes() + asset_path.read_bytes()).hexdigest()[:12]
-                source = source.replace(f'"./{asset}"', f'"./{asset}?v={revision}"')
-        if path.name in {"app.js", "forward-local.js"}:
-            source = source.replace("'/openapi.json?lang=' + language", "'./openapi-' + language + '.json'")
-            source = source.replace("'/locale.json?lang=' + encodeURIComponent(language)", "'./locale-' + language + '.json'")
-            source = source.replace("'/openapi.json?lang=' + encodeURIComponent(document.documentElement.lang)",
-                                    "'./openapi-' + document.documentElement.lang + '.json'")
-        if path.name == "app.js":
-            source = source.replace("'/api/users/get-full-user'", "'/catalog/users.getFullUser'")
-            source = source.replace("Click Try it out, then Execute. By default, the server returns a demo profile without connecting to Telegram.",
-                                    "Review the parameters before sending the request.")
-            source = source.replace("    document.documentElement.lang = language;", """    document.documentElement.lang = language;
-    document.querySelector('.intro-actions p').textContent = 'Перед отправкой проверьте параметры запроса.';""")
-            source = source.replace(
-                "OpenAPI reference for the Telegram client API. Browse methods by category to see arguments, response types, RPC errors and links to the official documentation.",
-                "Explore the Telegram client API by topic. Each method shows parameter types, required fields, response schemas, RPC errors, and links to the official documentation. Use Try it out to edit a request and Authorize to run it directly from your browser.",
-            )
-        if path.name == "index.html":
-            source = render_browser_shell(source, spec, layer)
-            write_catalog_homes(target, source, previews, spec, layer, languages)
-            continue
-        (target / path.name).write_text(source, encoding="utf-8")
+    write_catalog_homes(target, template, previews, spec, layer, languages, args.full)
+    shutil.copytree(root / "prototype", target / "prototype", dirs_exist_ok=True)
+    (target / "prototype" / "index.html").write_text(template, encoding="utf-8")
+    for asset in ("BingSiteAuth.xml", "google58d7ec530d1b05cd.html"):
+        shutil.copyfile(root / "web" / asset, target / asset)
     (target / ".nojekyll").touch()
 
 
-def render_browser_shell(source, spec, layer):
-    """Встраивает итоговую шапку и вступление до запуска JavaScript."""
-    count = len(spec["paths"])
-    ending = count % 10
-    noun = "методов"
-    if not 11 <= count % 100 <= 14:
-        noun = "метод" if ending == 1 else "метода" if 2 <= ending <= 4 else noun
-    methods = f"{count} {noun}"
-    layer_label = f"Слой TL {layer}"
-    title = f"Telegram Client API Swagger — OpenAPI {spec['openapi']} для {methods}"
-    description = (
-        f"Интерактивная документация клиентского API Telegram (<strong>{methods} · {layer_label}</strong>). "
-        "Методы сгруппированы по темам. В карточках указаны типы параметров, обязательные поля, "
-        "схемы и коды ответов и ссылки на официальную документацию. Нажмите «Попробовать», "
-        "чтобы заполнить параметры и выполнить запрос на странице."
-    )
-    source = source.replace('class="intro"', 'class="intro intro-browser"')
-    source = source.replace('class="catalog-meta" hidden></span>',
-                            f'class="catalog-meta" data-prebuilt>{layer_label} · {methods}</span>')
-    source = re.sub(r'(<h1 id="page-title">).*?(</h1>\s*<p>).*?(</p>)',
-                    lambda match: f"{match[1]}{title}{match[2]}{description}{match[3]}", source, count=1)
-    source = source.replace('<div class="intro-actions">', '<div class="intro-actions">\n'
-                            '        <button class="local-authorize" type="button" disabled>🔑 Authorize</button>')
-    source = source.replace('</main>', '  <p><a href="./methods/">Telegram MTProto · HTML</a></p>\n  </main>', 1)
-    return re.sub(r'<p>Нажмите «Попробовать», затем .*?</p>',
-                  '<p>Перед отправкой проверьте параметры запроса.</p>', source, count=1)
-
-
-def render_catalog_preview(spec, language, ui, full):
+def render_catalog_preview(spec, language, full):
     """Готовит доступные без скрипта группы и ссылки до отрисовки Swagger."""
     groups = {tag["name"]: [] for tag in spec["tags"]}
     for route in spec["paths"].values():
@@ -145,16 +109,14 @@ def render_catalog_preview(spec, language, ui, full):
         name = operation["operationId"]
         group = operation["tags"][0]
         href = (f"./methods/{language}/{name}/" if full or name in PREVIEW_METHODS
-                else f"#/{quote(group, safe='')}/{name}")
+                else f"./?method={quote(name, safe='')}&lang={quote(language, safe='')}")
         summary = operation["summary"]
         caption = f" <span>{escape(summary)}</span>" if summary and summary != name else ""
         groups[group].append(f'<li><a href="{escape(href)}"><code>{escape(name)}</code></a>{caption}</li>')
-    sections = "\n".join(
-        f"<details><summary>{escape(group)}</summary><ul>{''.join(items)}</ul></details>"
+    return "\n".join(
+        f"<details><summary>{escape(group)} <small>{len(items)}</small></summary><ul>{''.join(items)}</ul></details>"
         for group, items in groups.items() if items
     )
-    label = "Справочник MTProto" if language == "ru" else ui.get("MTProto reference", "MTProto reference")
-    return f'<section id="catalog-preview" aria-label="{escape(label)}">\n{sections}\n</section>'
 
 
 def home_metadata(spec, layer, language, ui):
@@ -170,35 +132,37 @@ def home_metadata(spec, layer, language, ui):
              "Use Try it out to edit and run requests on this page.")
     methods = f"{len(spec['paths'])} {ui.get('methods', 'methods')}"
     catalog = f"{ui.get('TL Layer', 'TL Layer')} {layer} · {methods}"
-    before, after = ui.get(intro, intro).split("{catalog}", 1)
+    before, separator, after = ui.get(intro, intro).partition("{catalog}")
     ending = re.match(r"[^.!?。।؟]*[.!?。।؟]", after)
-    description = before + catalog + (ending[0] if ending else after)
+    description = before + catalog + (ending[0] if ending else after) if separator else before
     return ui.get(title, title).format(version=spec["openapi"], count=len(spec["paths"])), description
 
 
-def write_catalog_homes(target, source, previews, spec, layer, languages):
-    """Записывает языковые HTML-версии с общими ресурсами Swagger."""
+def render_home_overview(spec, layer, language, ui):
+    """Выводит локализованное вступление и навигацию до загрузки JavaScript."""
+    title, description = home_metadata(spec, layer, language, ui)
+    catalog_label = ui.get("All methods", ui.get("MTProto reference", "All methods"))
+    actions = (f'<a class="primary" href="./methods/{escape(language)}/">{escape(catalog_label)}</a> '
+               f'<a href="./openapi-{escape(language)}.json">OpenAPI JSON</a> '
+               '<a href="https://github.com/fedorabakumets/mtproto-swagger">GitHub</a>')
+    return (f'<section class="catalog-overview"><h1>{escape(title)}</h1>'
+            f'<p class="lead">{escape(description)}</p><p class="overview-actions">{actions}</p></section>')
+
+
+def write_catalog_homes(target, template, previews, spec, layer, languages, full):
+    """Записывает локализованные главные страницы на общем интерфейсе."""
     names = {lang: "index.html" if lang == "ru" else f"index-{lang}.html" for lang in previews}
     addresses = {lang: BASE_URL if lang == "ru" else BASE_URL + name for lang, name in names.items()}
     alternate = "\n".join(
-        f'<link rel="alternate" hreflang="{lang}" href="{address}">' for lang, address in addresses.items()
+        f'<link rel="alternate" hreflang="{escape(lang)}" href="{escape(address)}">' for lang, address in addresses.items()
     )
     for lang, (preview, ui) in previews.items():
-        direction = "rtl" if lang in {"ar", "arz", "ur"} else "ltr"
-        html = source.replace('<html lang="ru">', f'<html lang="{lang}" dir="{direction}" data-static-catalog>')
         title, description = home_metadata(spec, layer, lang, ui)
-        html = re.sub(r'  <meta name="description"[^>]+>\n', "", html, count=1)
-        if lang != "ru":
-            html = re.sub(r'<h1 id="page-title">.*?</h1>',
-                          lambda _: f'<h1 id="page-title">{escape(title)}</h1>', html, count=1)
         title = f"{title} · {languages[lang]}"
-        html = re.sub(r"<title>[^<]*</title>", lambda _: f"<title>{escape(title)}</title>", html, count=1)
         metadata = seo_metadata(title, description, addresses[lang]) + "\n" + alternate
-        html = html.replace("</head>", metadata + "\n</head>", 1)
-        html = html.replace('<div id="swagger-ui"', preview + '\n    <div id="swagger-ui"', 1)
-        html = html.replace('href="#swagger-ui"', 'href="#catalog-preview"', 1)
-        if lang != "ru":
-            html = html.replace(f'<option value="{lang}"', f'<option selected value="{lang}"', 1)
+        overview = render_home_overview(spec, layer, lang, ui)
+        html = render_site_shell(template, "./", lang, title, metadata, overview=overview, ui=ui,
+                                 catalog=preview, page="about", preview_methods=() if full else PREVIEW_METHODS)
         (target / names[lang]).write_text(html, encoding="utf-8")
 
 

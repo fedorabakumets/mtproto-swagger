@@ -20,3 +20,9 @@ def load_method_docs() -> dict[str, dict[str, Any]]:
             if filename == "official-method-docs.json":
                 docs[name]["has_official_page"] = True
     return docs
+
+
+def load_constructor_docs() -> dict[str, dict[str, Any]]:
+    """Читает подтверждённые описания конструкторов и их полей."""
+    path = Path(__file__).with_name("official-constructor-docs.json")
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
