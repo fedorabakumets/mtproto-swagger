@@ -66,4 +66,11 @@ function makeIcon(name) {
   return svg;
 }
 
-document.querySelectorAll('[data-icon]').forEach(node => node.append(makeIcon(node.dataset.icon)));
+/** Заполняет зарезервированные места иконок в документе или фрагменте. */
+function fillIconSlots(root) {
+  root.querySelectorAll('[data-icon]:empty').forEach(node => node.append(makeIcon(node.dataset.icon)));
+  root.querySelectorAll('[data-category-icon]:empty').forEach(node => {
+    node.append(makeIcon(categoryIcons[node.dataset.categoryIcon]));
+  });
+}
+fillIconSlots(document);

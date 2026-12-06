@@ -66,6 +66,51 @@ def render_overview(language, catalog_label, context):
 <section><h2>{label("trust_title")}</h2><p>{label("trust")}</p>
 <p>{link(REPO + "/blob/main/browser-telegram.js", "client")} · {link(REPO + "/blob/main/SECURITY.md", "security")}</p></section>
 </div>
+<details class="overview-request-example">
+<summary>{label("testing_title")}</summary>
+<p>{label("testing_intro")}</p>
+<h3>{label("testing_editor_title")}</h3>
+<p>{label("testing_editor")}</p>
+<pre><code>{{
+  "id": {{ "_": "inputUserSelf" }}
+}}</code></pre>
+<h3>{label("testing_openapi_title")}</h3>
+<p>{label("testing_openapi")}</p>
+<pre><code>POST /catalog/users.getFullUser
+Content-Type: application/json
+
+{{
+  "id": {{ "_": "inputUserSelf" }}
+}}</code></pre>
+<h3>{label("testing_browser_title")}</h3>
+<p>{label("testing_browser")}</p>
+<p>{label("testing_tl")}</p>
+<pre><code>users.getFullUser#b60f5918 id:InputUser = users.UserFull
+inputUserSelf#f7c1b13f = InputUser
+
+18 59 0f b6 | 3f b1 c1 f7</code></pre>
+<p>{label("testing_envelope")}</p>
+<p>{label("testing_crypto")}</p>
+<pre><code>auth_key_id | msg_key | AES-256-IGE(…)
+
+TL → MTProto → WebSocket → Telegram
+JSON ← TL ← MTProto ← Telegram</code></pre>
+<p>{label("testing_reply")}</p>
+<p>{link("https://core.telegram.org/mtproto/description", "testing_crypto_source")}</p>
+<h3>{label("testing_adapter_title")}</h3>
+<p>{label("testing_adapter")}</p>
+<pre><code>POST /api/method/call
+Content-Type: application/json
+
+{{
+  "method": "users.getFullUser",
+  "request": {{ "id": {{ "_": "inputUserSelf" }} }},
+  "confirmed": true
+}}</code></pre>
+<p>{label("testing_credentials")}</p>
+<p>{link(f"./methods/{language}/users.getFullUser/", "testing_open_method")}
+ · {link("https://core.telegram.org/method/users.getFullUser", "docs_source")}</p>
+</details>
 <footer class="overview-author">{label("author")} <a href="https://github.com/fedorabakumets">Фёдор (@fedorabakumets)</a>
 <span>{label("independent")}</span></footer>
 </section>"""

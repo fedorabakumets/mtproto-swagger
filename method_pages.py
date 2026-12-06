@@ -12,6 +12,27 @@ BASE_URL = "https://fedorabakumets.github.io/mtproto-swagger/"
 PREVIEW_METHODS = {"users.getFullUser", "messages.sendMessage", "messages.forwardMessages"}
 
 
+def method_bootstrap(operation, schemas):
+    """Встраивает одну операцию и используемые ею определения TL."""
+    selected = {}
+    pending = [operation]
+    while pending:
+        value = pending.pop()
+        if isinstance(value, dict):
+            reference = value.get("$ref", "").removeprefix("#/components/schemas/")
+            constructor = value.get("properties", {}).get("_", {}).get("enum", [])
+            for name in (reference, *constructor[:1]):
+                if name in schemas and name not in selected:
+                    selected[name] = schemas[name]
+                    pending.append(schemas[name])
+            pending.extend(value.values())
+        elif isinstance(value, list):
+            pending.extend(value)
+    document = json.dumps({"operation": operation, "schemas": selected},
+                          ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    return f'<script id="method-bootstrap" type="application/json">{document}</script>'
+
+
 def reset_method_pages(target):
     """Удаляет только страницы, созданные предыдущей сборкой справочника."""
     for path in (target / "methods").glob("*/*/index.html"):
@@ -21,12 +42,15 @@ def reset_method_pages(target):
     (target / "sitemap.xml").unlink(missing_ok=True)
 
 
-def method_pages(target, spec, language, languages, ui, full, *, template, layer=None):
+def method_pages(target, spec, language, languages, ui, full, *, template, layer=None, catalog=""):
     """Записывает страницы методов и каталог языка со ссылками на все операции."""
     directory = target / "methods" / language
     directory.mkdir(parents=True, exist_ok=True)
     groups = {tag["name"]: [] for tag in spec["tags"]}
     preview = () if full else PREVIEW_METHODS
+    schemas = spec.get("components", {}).get("schemas", {})
+    # Заголовки уже присутствуют в первом кадре, ссылки догружаются внутрь тех же групп.
+    catalog_shell = re.sub(r'<a\b[^>]*>.*?</a>', "", catalog, flags=re.S)
     sitemap = []
     for route in spec["paths"].values():
         operation = route["post"]
@@ -40,7 +64,8 @@ def method_pages(target, spec, language, languages, ui, full, *, template, layer
             continue
         page = directory / name / "index.html"
         page.parent.mkdir(parents=True, exist_ok=True)
-        page.write_text(render_method(operation, language, languages, ui, template, preview), encoding="utf-8")
+        page.write_text(render_method(operation, language, languages, ui, template, preview, schemas, catalog_shell),
+                        encoding="utf-8")
         sitemap.append(method_url(language, name))
     heading = "Справочник MTProto" if language == "ru" else ui.get("MTProto reference", "MTProto reference")
     title = f"{heading} · {languages[language]}"
@@ -61,7 +86,7 @@ def method_pages(target, spec, language, languages, ui, full, *, template, layer
     language_links = translations(languages, "../")
     overview = f'<article class="catalog-index"><h1>{escape(heading)}</h1>{"".join(sections)}<footer>{language_links}</footer></article>'
     html = render_site_shell(template, "../../", language, title, metadata, overview=overview, ui=ui,
-                             catalog="".join(shortcuts), preview_methods=preview)
+                             catalog=catalog_shell or "".join(shortcuts), preview_methods=preview)
     (directory / "index.html").write_text(html, encoding="utf-8")
     return sitemap
 
@@ -133,7 +158,7 @@ def method_metadata(operation, language, language_name, ui):
     return title, description
 
 
-def render_method(operation, language, languages, ui, template, preview):
+def render_method(operation, language, languages, ui, template, preview, schemas, catalog_shell):
     """Встраивает описание операции и языковые ссылки в общую оболочку без iframe."""
     name = operation["operationId"]
     canonical = method_url(language, name)
@@ -141,6 +166,7 @@ def render_method(operation, language, languages, ui, template, preview):
     description = operation["description"].split("\n\n", 1)[0]
     summary = operation["summary"]
     metadata = seo_metadata(title, meta_description, canonical) + "\n" + alternate_links(languages, name)
+    metadata += "\n" + method_bootstrap(operation, schemas)
     detail = render_details(operation, language, ui)
     docs = operation.get("externalDocs", {})
     docs_label = "Документация Telegram" if language == "ru" else ui.get("Telegram documentation ↗", "Telegram documentation ↗")
@@ -157,8 +183,10 @@ def render_method(operation, language, languages, ui, template, preview):
 {detail}
 {docs_link}
 <footer>{translations(languages, "../../", name + "/")}</footer></article>"""
+    current = f'<details data-group-label="{escape(operation["tags"][0])}"><summary>'
+    active_catalog = catalog_shell.replace(current, current[:-1] + ' class="current-group">', 1)
     return render_site_shell(template, "../../../", language, title, metadata, method=name, ui=ui,
-                             catalog=catalog, details=content, preview_methods=preview)
+                             catalog=active_catalog or catalog, details=content, preview_methods=preview)
 
 
 def render_details(operation, language, ui):

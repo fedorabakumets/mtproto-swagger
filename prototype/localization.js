@@ -23,7 +23,7 @@ function prototypeApplyLocale(dictionary) {
     ['#menu .header-label', 'Catalog'], ['.header-docs .docs-full', 'Telegram documentation', ' ↗'],
     ['.docs-short', 'Docs'], ['.auth .header-label', 'Authorization'], ['.side-links a:first-child', 'About'],
     ['.side-links a:last-child', 'All methods', ' '], ['.side-heading', 'API sections'],
-    ['#catalog-status', 'Loading catalog…'], ['#method-loading[aria-busy="true"] > p[role="status"]', 'Loading method…'],
+    ['#catalog-status:not(:empty)', 'Loading catalog…'], ['#method-loading[aria-busy="true"] > p[role="status"]', 'Loading method…'],
     ['[data-panel="parameters"]', 'Parameters'], ['[data-panel="schema"]', 'Schema'],
     ['[data-panel="responses"], #responses > h2', 'Responses'], ['#parameters > h2', 'Request parameters'],
     ['#schema > h2', 'TL schema'], ['#runner-title', 'Try this method'],

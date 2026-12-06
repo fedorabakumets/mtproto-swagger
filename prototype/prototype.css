@@ -40,6 +40,10 @@ main { min-width: 0; padding: 22px clamp(16px, 2vw, 32px); }
 .overview-grid section { padding: 16px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
 .overview-grid p { line-height: 1.55; margin: 0; }
 .overview-grid p + p { margin-block-start: 12px; }
+.overview-request-example { margin-block-end: 24px; }
+.overview-request-example summary { font-size: 16px; }
+.overview-request-example h3 { margin-block: 20px 8px; }
+.overview-request-example p { line-height: 1.55; }
 .overview-author { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding-block: 16px; border-block-start: 1px solid var(--line); }
 .overview-author span { color: var(--muted); }
 .catalog-overview .overview-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -71,7 +75,8 @@ dd { margin: 4px 0 0; color: var(--muted); overflow-wrap: anywhere; }
 /** Разделитель меняет ширину соседних панелей в настольной сетке. */
 #runner-divider { display: none; }
 @media (min-width: 851px) {
-  .layout:has(.runner[hidden]) { grid-template-columns: minmax(210px, 250px) minmax(0, 1fr); }
+  html[data-page="about"] .layout:has(.runner[hidden]),
+  html[data-page="catalog"] .layout:has(.runner[hidden]) { grid-template-columns: minmax(210px, 250px) minmax(0, 1fr); }
   .layout[data-resized] { grid-template-columns: minmax(210px, 250px) minmax(240px, var(--docs-width)) minmax(240px, var(--runner-width)); }
   #method-runner { position: relative; }
   #runner-divider {
@@ -122,6 +127,10 @@ body { padding: 16px; }
 .brand { display: inline-flex; align-items: center; gap: 8px; }
 .brand span { width: 38px; height: 38px; }
 svg { width: 17px; height: 17px; display: inline-block; stroke: currentColor; fill: none; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; flex: none; }
+/** Резервирует размер иконок до вставки SVG. */
+.top :is(.github, .auth, .header-docs) [data-icon], .side-links [data-icon], .search-icon {
+  inline-size: 17px; block-size: 17px; flex: none;
+}
 .brand svg { fill: white; width: 22px; height: 22px; }
 .top .github, button[data-auth] { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 .top .github { color: #202b3a; background: #f1f4f8; border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; text-decoration: none; font-weight: 650; }
@@ -133,8 +142,10 @@ aside summary, aside a { display: flex; align-items: center; gap: 9px; font-size
 aside summary { list-style: none; padding: 8px; border-radius: 7px; }
 aside summary::-webkit-details-marker { display: none; }
 aside summary small, .side-links small { margin-left: auto; background: #ebeff5; border-radius: 9px; padding: 2px 6px; }
-aside summary svg:last-child { width: 13px; }
-aside details[open] summary svg:last-child { transform: rotate(90deg); }
+/** Резервирует одинаковое место иконкам до и после загрузки каталога. */
+#catalog summary > :is([data-category-icon], [data-icon], svg) { width: 16px; height: 16px; flex: none; }
+#catalog summary > :is([data-icon], svg):last-child { width: 13px; }
+#catalog details[open] summary > :is([data-icon], svg):last-child { transform: rotate(90deg); }
 aside summary.current-group { color: #0d5797; background: #e0efff; }
 aside details a { justify-content: space-between; margin: 2px 0; padding-inline-start: 25px; }
 aside details a b { background: #e9f4fe; color: #075892; padding: 2px 6px; border-radius: 4px; font-size: 11px; }

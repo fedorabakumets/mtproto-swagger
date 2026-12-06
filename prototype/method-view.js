@@ -99,6 +99,7 @@ function appendParameterDescription(element, description) {
       ? url.pathname.match(/^\/method\/([\w.]+)\/?$/)?.[1]
       : undefined;
     const link = textNode('a', match[1]);
+    if (methodName) link.dataset.catalogMethod = methodName;
     if (catalogMethodNames.has(methodName)) {
       link.href = prototypeUrl(methodName);
     } else {

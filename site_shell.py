@@ -1,5 +1,7 @@
 """@fileoverview Собирает общую HTML-оболочку статических страниц каталога MTProto."""
 from html import escape
+import json
+from pathlib import Path
 import re
 from urllib.parse import quote
 
@@ -19,6 +21,18 @@ _ASSET = re.compile(r'(?P<attr>\b(?:src|href)=")(?P<path>\./|\.\./(?=browser-tel
 _LOADING = re.compile(r'<main\b(?=[^>]*\bid="method-loading")[^>]*>.*?</main>', re.S)
 _CATALOG = re.compile(r'(<nav\b(?=[^>]*\bid="catalog")[^>]*>).*?</nav>', re.S)
 _STATUS = re.compile(r'(<p\b(?=[^>]*\bid="catalog-status")[^>]*>).*?</p>', re.S)
+_PROTOTYPE_KEYS = json.loads((Path(__file__).parent / "locales/en-prototype.json").read_text(encoding="utf-8"))
+
+
+def prototype_dictionary_markup(language, ui):
+    """Встраивает компактный словарь интерфейса в исходный HTML."""
+    labels = {key: ui[key] for key in _PROTOTYPE_KEYS if key in ui}
+    if not labels:
+        return ""
+    # Экранируем начало тега, чтобы словарь не мог закрыть элемент script.
+    dictionary = json.dumps(labels, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    return (f'<script id="prototype-dictionary" type="application/json" '
+            f'data-lang="{escape(language)}">{dictionary}</script>')
 
 
 def render_site_shell(template, root, language, title, metadata, overview="", method="",
@@ -63,6 +77,7 @@ def render_site_shell(template, root, language, title, metadata, overview="", me
 
     # Метаданные и содержимое вставляются последними, чтобы текст документа не менялся при локализации.
     html = re.sub(r"<title>.*?</title>", lambda _: f"<title>{escape(title)}</title>", html, count=1, flags=re.S)
+    metadata += "\n" + prototype_dictionary_markup(language, ui or {})
     html = html.replace("</head>", metadata + "\n</head>", 1)
     if catalog:
         html = _STATUS.sub(lambda m: m[1] + "</p>", html, count=1)

@@ -10,7 +10,7 @@ from urllib.parse import quote
 
 from catalog_locale import localized_spec
 from method_pages import BASE_URL, PREVIEW_METHODS, method_pages, reset_method_pages, seo_metadata, write_languages, write_sitemap
-from site_shell import render_site_shell
+from site_shell import prototype_dictionary_markup, render_site_shell
 from project_overview import overview_context, render_overview
 from tl_catalog import build_spec
 
@@ -48,7 +48,36 @@ def read_template(root):
         digest = sha256(asset.read_bytes()).hexdigest()[:12]
         return f'{match[1]}"{address}?v={digest}"'
 
-    return re.sub(r'(src=|href=)"((?:\.\.?/)[\w.-]+\.(?:css|js))(?:\?[^"]*)?"', revision, source)
+    html = re.sub(r'(src=|href=)"((?:\.\.?/)[\w.-]+\.(?:css|js))(?:\?[^"]*)?"', revision, source)
+    return html.replace("</head>", f'<meta name="catalog-revision" content="{catalog_revision(root)}">\n</head>', 1)
+
+
+def catalog_revision(root):
+    """Версионирует кеш по схеме, словарям и коду генерации спецификации."""
+    inputs = [root / name for name in ("teleproto-layer.tl", "build_pages.py", "tl_catalog.py",
+                                       "catalog_locale.py", "method_docs.py")]
+    inputs.extend(root.glob("*-docs.json"))
+    inputs.extend(root.glob("translations-*.json"))
+    inputs.extend((root / "locales").glob("*.json"))
+    digest = sha256()
+    for path in sorted(inputs):
+        digest.update(path.relative_to(root).as_posix().encode("utf-8"))
+        digest.update(sha256(path.read_bytes()).digest())
+    return digest.hexdigest()[:16]
+
+
+def render_metrics(template, spec, layer, ui):
+    """Готовит те же подписи шапки, которые показывает клиент после загрузки."""
+    count = len(spec["paths"])
+    labels = [
+        ui.get("TL layer {count}", "TL layer {count}").replace("{count}", str(layer)),
+        ui.get("{count} methods", "{count} methods").replace("{count}", str(count)),
+        "OpenAPI " + spec["openapi"],
+    ]
+    metrics = "".join(f"<span>{escape(label)}</span>" for label in labels)
+    template = re.sub(r'(<div class="metrics" id="metrics">).*?(</div>)',
+                      lambda match: match[1] + metrics + match[2], template, count=1)
+    return template.replace('<small id="method-count"></small>', f'<small id="method-count">{count}</small>', 1)
 
 
 def main():
@@ -92,15 +121,19 @@ def main():
         if prototype_dictionary.exists():
             ui.update(json.loads(prototype_dictionary.read_text(encoding="utf-8")))
             shutil.copyfile(prototype_dictionary, target / "locales" / prototype_dictionary.name)
-        previews[language] = (render_catalog_preview(localized, language, args.full), ui)
+        catalog = render_catalog_preview(localized, language, args.full)
+        (target / f"catalog-{language}.html").write_text(catalog, encoding="utf-8")
+        previews[language] = (catalog, ui)
         sitemap.extend(method_pages(target, localized, language, languages, ui, args.full,
-                                    template=template, layer=layer))
+                                    template=render_metrics(template, localized, layer, ui), layer=layer,
+                                    catalog=catalog))
     write_languages(target, languages, template=template, full=args.full, layer=layer)
     if args.full:
         write_sitemap(target, sitemap)
     write_catalog_homes(target, template, previews, spec, layer, languages, args.full)
     shutil.copytree(root / "prototype", target / "prototype", dirs_exist_ok=True)
-    (target / "prototype" / "index.html").write_text(template, encoding="utf-8")
+    standalone = template.replace("</head>", prototype_dictionary_markup("ru", previews["ru"][1]) + "\n</head>", 1)
+    (target / "prototype" / "index.html").write_text(standalone, encoding="utf-8")
     for asset in ("BingSiteAuth.xml", "google58d7ec530d1b05cd.html"):
         shutil.copyfile(root / "web" / asset, target / asset)
     (target / ".nojekyll").touch()
@@ -109,17 +142,20 @@ def main():
 def render_catalog_preview(spec, language, full):
     """Готовит доступные без скрипта группы и ссылки до отрисовки Swagger."""
     groups = {tag["name"]: [] for tag in spec["tags"]}
+    namespaces = {}
     for route in spec["paths"].values():
         operation = route["post"]
         name = operation["operationId"]
         group = operation["tags"][0]
+        namespaces[group] = name.partition(".")[0] if "." in name else ""
         href = (f"./methods/{language}/{name}/" if full or name in PREVIEW_METHODS
                 else f"./?method={quote(name, safe='')}&lang={quote(language, safe='')}")
-        summary = operation["summary"]
-        caption = f" <span>{escape(summary)}</span>" if summary and summary != name else ""
-        groups[group].append(f'<li><a href="{escape(href)}"><code>{escape(name)}</code></a>{caption}</li>')
+        summary = escape(operation.get("summary", ""))
+        groups[group].append(f'<a href="{escape(href)}" data-method-name="{escape(name)}" data-summary="{summary}">'
+                             f'<span>{escape(name)}</span><b>POST</b></a>')
     return "\n".join(
-        f"<details><summary>{escape(group)} <small>{len(items)}</small></summary><ul>{''.join(items)}</ul></details>"
+        f'<details data-group-label="{escape(group)}"><summary><span data-category-icon="{escape(namespaces[group])}"></span>'
+        f'{escape(group)}<small>{len(items)}</small><span data-icon="chevron"></span></summary>{"".join(items)}</details>'
         for group, items in groups.items() if items
     )
 
@@ -162,7 +198,7 @@ def write_catalog_homes(target, template, previews, spec, layer, languages, full
         title = f"{title} · {languages[lang]}"
         metadata = seo_metadata(title, description, addresses[lang]) + "\n" + alternate
         overview = render_home_overview(lang, ui, context)
-        html = render_site_shell(template, "./", lang, title, metadata, overview=overview, ui=ui,
+        html = render_site_shell(render_metrics(template, spec, layer, ui), "./", lang, title, metadata, overview=overview, ui=ui,
                                  catalog=preview, page="about", preview_methods=() if full else PREVIEW_METHODS)
         (target / names[lang]).write_text(html, encoding="utf-8")
 

@@ -45,8 +45,8 @@ const request = byId('request');
 const dialog = byId('authorization');
 const form = byId('credentials');
 let credentials = restoreCredentials();
-let groups = new Map();
 let catalogMethodNames = new Set();
+let catalogOpenBeforeSearch = null;
 let exampleSchemas = {};
 let currentResponseExamples = [];
 
@@ -132,78 +132,135 @@ function redactResult(value, secrets) {
   return value;
 }
 
-/** Выводит совпадения по имени, описанию и категории метода. */
-function renderCatalog() {
+/** Фильтрует готовые ссылки каталога без замены групп и потери фокуса. */
+function filterCatalog() {
   const query = byId('search').value.trim().toLocaleLowerCase(language);
   const catalog = byId('catalog');
-  catalog.replaceChildren();
-  for (const [tag, operations] of groups) {
-    const label = categoryLabel(tag, language);
-    const matches = operations.filter(op => (label + ' ' + tag + ' ' + op.operationId + ' ' + op.summary).toLocaleLowerCase(language).includes(query));
-    if (!matches.length) continue;
-    const group = document.createElement('details');
-    group.open = Boolean(query) || matches.some(op => op.operationId === method);
-    const summary = document.createElement('summary');
-    const methodName = operations[0].operationId;
-    const namespace = methodName.includes('.') ? methodName.split('.')[0] : '';
-    summary.append(makeIcon(categoryIcons[namespace]), document.createTextNode(label));
-    if (matches.some(op => op.operationId === method)) summary.classList.add('current-group');
-    const count = document.createElement('small');
-    count.textContent = matches.length;
-    summary.append(count, makeIcon('chevron'));
-    group.append(summary);
-    for (const op of matches) {
-      const link = document.createElement('a');
-      const label = document.createElement('span');
-      label.textContent = op.operationId;
-      const verb = document.createElement('b');
-      verb.textContent = 'POST';
-      link.append(label, verb);
-      link.href = prototypeUrl(op.operationId);
-      if (op.operationId === method) link.setAttribute('aria-current', 'page');
-      group.append(link);
-    }
-    catalog.append(group);
+  if (!catalogMethodNames.size) return;
+  const entries = Array.from(catalog.querySelectorAll('details[data-group-label]'));
+  if (query && !catalogOpenBeforeSearch) {
+    catalogOpenBeforeSearch = new Set(entries.filter(group => group.open));
   }
-  byId('catalog-status').textContent = catalog.children.length ? '' : prototypeText('No methods found.');
+  let found = false;
+  for (const group of entries) {
+    const category = group.dataset.groupLabel.toLocaleLowerCase(language);
+    let count = 0;
+    for (const link of group.querySelectorAll('[data-method-name]')) {
+      const text = (link.dataset.methodName + ' ' + link.dataset.summary).toLocaleLowerCase(language);
+      link.hidden = !category.includes(query) && !text.includes(query);
+      if (!link.hidden) count++;
+    }
+    group.hidden = !count;
+    if (query && count) group.open = true;
+    if (!query && catalogOpenBeforeSearch) group.open = catalogOpenBeforeSearch.has(group);
+    group.querySelector('summary small').textContent = count;
+    found ||= Boolean(count);
+  }
+  if (!query) catalogOpenBeforeSearch = null;
+  byId('catalog-status').textContent = found ? '' : prototypeText('No methods found.');
 }
 
-/** Загружает словарь интерфейса и спецификацию независимо от глубины текущего адреса. */
+/** Подключает подготовленный HTML к существующим группам бокового меню. */
+async function loadCatalog() {
+  const catalog = byId('catalog');
+  if (!catalog.querySelector('[data-method-name]')) {
+    const template = document.createElement('template');
+    template.innerHTML = await loadResource('catalog-' + language + '.html', 'text');
+    const slots = new Map(Array.from(catalog.querySelectorAll('[data-group-label]'),
+      group => [group.dataset.groupLabel, group]));
+    if (slots.size) {
+      for (const group of template.content.querySelectorAll('[data-group-label]')) {
+        slots.get(group.dataset.groupLabel)?.append(...group.querySelectorAll('[data-method-name]'));
+      }
+    } else {
+      catalog.replaceChildren(template.content);
+      fillIconSlots(catalog);
+    }
+  }
+  for (const link of catalog.querySelectorAll('[data-method-name]')) {
+    const name = link.dataset.methodName;
+    catalogMethodNames.add(name);
+    link.href = prototypeUrl(name);
+    if (name === method) {
+      link.setAttribute('aria-current', 'page');
+      link.closest('details').querySelector('summary').classList.add('current-group');
+    }
+  }
+  for (const link of document.querySelectorAll('[data-catalog-method]')) {
+    const name = link.dataset.catalogMethod;
+    if (!catalogMethodNames.has(name)) continue;
+    link.href = prototypeUrl(name);
+    link.removeAttribute('target');
+    link.removeAttribute('rel');
+  }
+  filterCatalog();
+}
+
+/** Загружает версионированный ресурс и при сбое повторяет запрос по сети. */
+async function loadResource(path, format = 'json') {
+  const url = new URL(path, siteRoot);
+  const revision = document.querySelector('meta[name="catalog-revision"]')?.content;
+  if (revision) url.searchParams.set('v', revision);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const cache = attempt ? 'reload' : revision ? 'force-cache' : 'no-cache';
+      const response = await fetch(url, { cache });
+      if (!response.ok) throw new Error(String(response.status));
+      return await response[format]();
+    } catch (error) {
+      if (attempt || error.message === '404') throw error;
+      await new Promise(resolve => setTimeout(resolve, 300));
+    }
+  }
+}
+
+/** Устанавливает язык до загрузки OpenAPI, чтобы ошибка сети его не сбрасывала. */
+async function loadInterfaceLocale() {
+  const embedded = byId('prototype-dictionary');
+  try {
+    const dictionary = embedded?.dataset.lang === language
+      ? JSON.parse(embedded.textContent)
+      : await loadResource('locales/' + language + '-prototype.json');
+    prototypeApplyLocale(dictionary);
+    updateAuth();
+  } catch {
+    // При недоступном словаре сохраняем уже отрисованные подписи страницы.
+  }
+}
+
+/** Загружает спецификацию независимо от глубины текущего адреса. */
 async function loadSpec() {
   /** Перенаправляет старые ссылки на страницу с готовым содержимым того же языка. */
   if (production && !method && supported.has(route.get('lang')) && language !== html.lang) {
     location.replace(prototypeUrl('', language));
     return;
   }
-  const [response, dictionary] = await Promise.all([
-    fetch(new URL('openapi-' + language + '.json', siteRoot), { cache: 'no-cache' }),
-    fetch(new URL('locales/' + language + '-prototype.json', siteRoot), { cache: 'no-cache' })
-      .then(result => result.ok ? result.json() : {}).catch(() => ({})),
-  ]);
-  prototypeApplyLocale(dictionary);
-  updateAuth();
-  if (!response.ok) throw new Error(prototypeText('Specification is unavailable.'));
-  const spec = await response.json();
-  const operations = Object.values(spec.paths).map(route => route.post);
-  catalogMethodNames = new Set(operations.map(op => op.operationId));
-  for (const op of operations) {
-    const tag = op.tags[0];
-    if (!groups.has(tag)) groups.set(tag, []);
-    groups.get(tag).push(op);
+  await loadInterfaceLocale();
+  const embedded = byId('method-bootstrap');
+  if (embedded && language === html.lang) {
+    const { operation, schemas } = JSON.parse(embedded.textContent);
+    showMethod(operation, schemas);
+    await loadCatalog();
+    return;
   }
-  byId('method-count').textContent = operations.length;
-  const labels = [prototypeText('TL layer {count}', { count: spec['x-telegram-layer'] }),
-    prototypeText('{count} methods', { count: operations.length }), 'OpenAPI ' + spec.openapi];
-  Array.from(byId('metrics').children).forEach((item, index) => { item.textContent = labels[index]; });
-  renderCatalog();
+  await loadCatalog();
   if (!method) return;
-  const operation = operations.find(op => op.operationId === method);
-  if (!operation) throw new Error(prototypeText('Method is not in the catalog.'));
-  if (production && !pageMethod && (!previewMethods || previewMethods.has(method))) {
+  if (!catalogMethodNames.has(method)) throw new Error(prototypeText('Method is not in the catalog.'));
+  if (production && (!pageMethod || language !== html.lang) && (!previewMethods || previewMethods.has(method))) {
     location.replace(prototypeUrl(method));
     return;
   }
-  exampleSchemas = spec.components?.schemas ?? {};
+  const spec = await loadResource('openapi-' + language + '.json').catch(() => {
+    throw new Error(prototypeText('Specification is unavailable.'));
+  });
+  const operation = spec.paths['/catalog/' + method]?.post;
+  if (!operation) throw new Error(prototypeText('Method is not in the catalog.'));
+  showMethod(operation, spec.components?.schemas ?? {});
+}
+
+/** Показывает интерактивную карточку из подготовленных данных метода. */
+function showMethod(operation, schemas) {
+  exampleSchemas = schemas;
   const seoTitle = document.title;
   renderMethod(operation, exampleSchemas, language);
   if (production && document.title !== seoTitle) document.title = seoTitle;
@@ -386,7 +443,7 @@ document.addEventListener('keydown', event => {
   event.preventDefault();
   setCatalogOpen(true);
 });
-byId('search').addEventListener('input', renderCatalog);
+byId('search').addEventListener('input', filterCatalog);
 byId('example').addEventListener('click', fillExample);
 byId('execute').addEventListener('click', execute);
 /** Сохраняет выбранный язык в навигации обеих версий общей оболочки. */
@@ -403,7 +460,6 @@ window.addEventListener('hashchange', () => {
 });
 
 byId('execute').disabled = true;
-updateAuth();
 loadSpec().catch(error => {
   byId('catalog-status').textContent = error.message;
   const loading = byId('method-loading');
