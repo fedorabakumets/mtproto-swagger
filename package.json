@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "big-integer": "1.6.52",
-    "teleproto": "1.236.0"
+    "teleproto": "1.237.1"
   },
   "devDependencies": {
     "esbuild": "0.28.2"
